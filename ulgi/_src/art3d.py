@@ -36,9 +36,9 @@ def ad_sonsL():
     world('#101c48','#40588f',.6); sun((.95,0,-.5),1.6,'#a9c4ff'); area((-3,-5,4),(0,0,2),180,2,'#ffb070'); ground('#4f7f4a',hz=('#2b437c',20,200)); grass((-5,5,-5,9),24000,cols=('#3f7a3a','#5b9147','#76a552'),fl=20); yurt((-2.6,8,ground_z(-2.6,8)),.3,1,2.5); mountains(135,50,'#4d6391',hz=('#33508c',60,420))
     human((-.68,.25,0),.2,1,coat='#2f855a',hat=FELT,mood='sleep',head=(.1,.42,-.1)); human((.68,0,0),-.2,1,coat='#b7791f',hat=HK,mood='sleep',head=(.1,-.42,.1))
     for i,(x,z) in enumerate(((.0,3.45),(.28,3.85),(.68,4.35))): text('Z',.34+.14*i,mat('#ffffff',.4,emit=1.1),(x,-.5,z),(pi/2,-.2,0))
-    cam((0,-10.6,2.3),(0,0,2.0),58)
+    cam((0,-10.6,2.3),(0,0,2.0),58); bpy.context.scene.camera.data.shift_x=-.13
 def ad_sonsR():
-    day(); land(g=(-5,5,-6,12),n=30000); p=human((0,0,0),.05,1.12,coat='#1f5fbf',hat=HK,mood='laugh',arms=[((-.66,0,1.25),(-.44,-.3,1.12)),UP],fist=(1,1)); goldtail(p,p['hands'][1],(.1,.05,1)); cam((0,-10.6,2.3),(0.1,0,2.2),58)
+    day(); land(g=(-5,5,-6,12),n=30000); p=human((0,0,0),.05,1.12,coat='#1f5fbf',hat=HK,mood='laugh',arms=[((-.66,0,1.25),(-.44,-.3,1.12)),UP],fist=(1,1)); goldtail(p,p['hands'][1],(.1,.05,1)); cam((0,-10.6,2.3),(0.1,0,2.2),58); bpy.context.scene.camera.data.shift_x=.13
 def tent():
     world('#6a4a3a','#8a5a44',.35); area((0,-1,9),(0,0,0),700,3,'#ffe2b0'); area((-5,-8,5),(0,0,1.6),420,3,'#ffd9b0'); area((6,-6,3.5),(0,0,1.6),160,3,'#ffc8a0')
     wd=mat('#8c3b22',.5,bump=.3,bscale=14); W=49; vs=[]; f=lambda a,z,r=7.2:(r*math.sin(a),2.2-(-r*math.cos(a))-r*.35,z); A=lambda i:-1.5+3*i/48

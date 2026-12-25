@@ -6,7 +6,10 @@ FZ=os.environ.get('FZ','/home/user/sayat1006/fizika-sandygy'); sys.path[:0]=[H, 
 import build_pptx3 as P3
 from pptx import Presentation
 import ad, tl, bzhb
-P3.ART=H+'/art'
+import tempfile,glob as _g
+P3.ART=tempfile.mkdtemp()  # слайдқа JPEG көшірме: файл жеңіл болады (атауы .png, pptx түрін мазмұнынан таниды)
+from PIL import Image as _I
+for _f in _g.glob(H+'/art/*.png'): _I.open(_f).convert('RGB').save(P3.ART+'/'+os.path.basename(_f),'JPEG',quality=90)
 DIR={'ad':OUT+'/5-qazaq-adebieti','tl':OUT+'/5-qazaq-tili'}
 TMP=os.environ.get('TMPD','/tmp/ulgi'); os.makedirs(TMP,exist_ok=True)
 
