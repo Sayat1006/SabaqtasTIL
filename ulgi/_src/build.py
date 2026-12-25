@@ -1,0 +1,99 @@
+"""Үлгілерді жинау: python3 build.py  (физика репозиторийінің pptx кітапханасы үлгі ретінде оқылады, өзгертілмейді)"""
+import base64, html, io, json, os, re, subprocess, sys
+from PIL import Image
+H=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.dirname(H)
+FZ=os.environ.get('FZ','/home/user/sayat1006/fizika-sandygy'); sys.path[:0]=[H, FZ+'/tools/deck']
+import build_pptx3 as P3
+from pptx import Presentation
+import ad, tl, bzhb
+P3.ART=H+'/art'
+DIR={'ad':OUT+'/5-qazaq-adebieti','tl':OUT+'/5-qazaq-tili'}
+TMP=os.environ.get('TMPD','/tmp/ulgi'); os.makedirs(TMP,exist_ok=True)
+
+def s_table(pg,s,D):
+    P3.h2(pg,128,80,1664,100,s['title'],72)
+    n=len(s['rows']); y0=220; hh=80; rh=min(190,(980-y0-hh-14*n)/n); xs=[128]; W=1664
+    for w in s['w']: xs.append(xs[-1]+w*W)
+    for j,t in enumerate(s['head']): pg.text(xs[j]+24,y0,s['w'][j]*W-30,hh,t,36,bold=True,color='accent',anchor='m')
+    for i,r in enumerate(s['rows']):
+        y=y0+hh+i*(rh+14); pg.rect(128,y,W,rh,P3.C['card'],r=28); sh=[]
+        for j,t in enumerate(r):
+            hid=j in s['hide']; b=pg.text(xs[j]+24,y,s['w'][j]*W-40,rh,t,40 if len(t)<60 else 36,bold=not hid or len(s['hide'])==1 and all(len(q[j])<30 for q in s['rows']),anchor='m',color=P3.OK if hid else 'ink')
+            if hid: sh.append(b)
+        pg.click(*sh)
+def s_quote(pg,s,D):
+    P3.art(pg,s['art'],883,48,989,984,r=48)
+    pg.text(110,150,200,160,'“',220,color='accent',bold=True)
+    pg.text(128,340,700,420,s['text'],60,bold=True)
+    pg.text(128,800,700,120,s['by'],32,color='ink2')
+def s_job(pg,s,D):  # көп жолды тапсырма
+    lv,col=P3.LV[s['level']]; has='art' in s; tw=1000 if has else 1664
+    P3.pill(pg,128,90,f"{s['level']}   {lv}",col,size=34)
+    L=s['q'].split('\n'); pg.text(128,190,tw,150,L[0],54 if len(L)>1 else 56,bold=True)
+    if L[1:]: pg.text(128,350,tw,400,'\n'.join(L[1:]),44 if len(L)>2 else 54,spacing=1.25)
+    if has: P3.art(pg,s['art'],1192,48,680,984)
+    c=pg.rect(128,790,tw,220,P3.C['card'],r=32); a=pg.text(168,806,tw-80,36,'ЖАУАБЫ',24,bold=True,color=P3.OK)
+    b=pg.text(168,848,tw-80,150,s['answer'],34 if len(s['answer'])<140 else 30); pg.click(c,a,b)
+T=dict(P3.T,table=s_table,quote=s_quote,job=s_job)
+
+def pptx(m,out):
+    prs=Presentation(); prs.slide_width,prs.slide_height=P3.px(1920),P3.px(1080)
+    prs.core_properties.title=m.TOPIC; prs.core_properties.author='SABAQTAS Тіл'
+    for n,s in enumerate(m.SLIDES,1):
+        pg=P3.Page(prs); T[s['t']](pg,s,None)
+        if s['t'] not in('cover','bye','ask'): pg.text(1720,1030,150,34,str(n),22,color='ink3',align='r')
+        if s.get('notes'): pg.s.notes_slide.notes_text_frame.text=s['notes']
+        pg.transition(); pg.timing()
+    prs.save(out)
+
+# ── жұмыс парағы ──
+sys.path.insert(0,FZ+'/tools/ws'); import build_ws as W
+def img(a,w=520):
+    im=Image.open(f'{H}/art/{a}.png').convert('RGB'); im.thumbnail((w,w)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
+e=html.escape; ln=W.lines
+def tb(head,rows,ws=None,h=9):
+    c=''.join(f'<col style="width:{w}%">' for w in ws) if ws else ''
+    return f'<table class="tb"><colgroup>{c}</colgroup><tr>'+''.join(f'<th>{x}</th>' for x in head)+'</tr>'+''.join('<tr>'+''.join(f'<td style="height:{h}mm">{x}</td>' for x in r)+'</tr>' for r in rows)+'</table>'
+def quiz(q): return '<p class="hint">Дұрыс жауапты дөңгелекпен белгіле.</p><ol class="quiz">'+''.join(f'<li><p>{e(a)}</p><div class="opts">'+''.join(f'<span class="o"><i>{"ABCD"[j]}</i>{e(o)}</span>' for j,o in enumerate(o_))+'</div></li>' for a,o_,k in q)+'</ol>'
+def ws_ad(m):
+    t=W.task; q=[r[1] for r in m.ACT]; order=[2,4,0,3,1]; L='АБВГД'
+    p=[t(1,'Салыстыр','Талдау','<div class="row"><div class="grow"><p class="q">Ханның балалары мен Кендебай не істеді? Оқулықтың 12–13-бетінен дәлел тап.</p>'+tb(['Сұрақ','Ханның балалары','Кендебай'],[[r[0],'',''] for r in m.CMP],[26,37,37],13)+f'</div><img class="pic sm" src="{img("ad_sons")}"></div>'),
+    t(2,'A деңгейі: оқиғалар реті','Түсінемін','<p class="q">Оқиғаларды ертегідегі ретімен нөмірле (1–4).</p>'+''.join(f'<p class="ev"><span class="box"><i></i></span>{e(x)}</p>' for x in m.EV),'lvA'),
+    t(3,'B деңгейі: іс-әрекеті мен қасиеті','Қолданамын','<p class="q">Кендебайдың ісін қасиетімен сәйкестендір.</p><div class="match"><ol class="l">'+''.join(f'<li>{i+1}. {e(r[0])}</li>' for i,r in enumerate(m.ACT))+'</ol><ol>'+''.join(f'<li><b>{L[j]}.</b> {e(q[o])}</li>' for j,o in enumerate(order))+'</ol></div><div class="boxes">'+''.join(f'<span class="box">{i+1} – <i></i></span>' for i in range(5))+'</div>','lvB'),
+    t(4,'Портрет','Талдау','<p class="q">Ханның балалары сапардан «мойындары ырғайдай, сирақтары шидей болып» оралды (14-бет). Бұл сурет нені білдіреді?</p>'+ln(2)),
+    t(5,'C деңгейі','Талдаймын','<p class="q">Кендебай неге «Мен хан баласы емеспін, адам баласымын» дейді? Бұл сөз оның қандай адам екенін көрсетеді?</p>'+ln(3),'lvC'),
+    t(6,'Тест','Білу',quiz(m.QUIZ)),
+    t(7,'Кендебай қандай адам?','Жазылым',f'<div class="row"><div class="grow"><p class="q">3–4 сөйлеммен сипатта. Кемінде бір дәлел келтір.</p>{ln(4)}</div><img class="pic sm" src="{img("ad_giant")}"></div>')]
+    ans=[('1',' '.join(f'{a} Балалары: {b}. Кендебай: {c}.' for a,b,c in m.CMP)),('2 (A)','жоғарыдан төмен: 4, 1, 3, 2'),('3 (B)',', '.join(f'{i+1} – {L[order.index(i)]}' for i in range(5))),('4','Олар қатты жүдеген, азған. Жолда қиналып, түк таппай қайтты.'),('5 (C)','Ол атағымен мақтанбайды, адамды тегіне емес, ісіне қарап бағалайды. Дәлелденген басқа жауап та қабылданады.'),('6 (Тест)','1 – C, 2 – A, 3 – B, 4 – D'),('7','Мысалы: Кендебай – батыр әрі шыншыл жігіт. Ол ханға көргенін жасырмай айтты. Жетібасты дәуден қорықпай, оған қарсы шапты. Ол елінің намысын ойлады.')]
+    return p,ans
+def ws_tl(m):
+    t=W.task
+    p=[t(1,'Кластер','Түсіну',f'<div class="row"><div class="grow"><p class="q">Оқулықтың 5-бетіндегі мәтінді оқы. Ана тілінің үш қызметін жаз.</p><div class="cl"><b>Ана тілінің қызметі</b><div><i></i><i></i><i></i></div></div></div><img class="pic sm" src="{img("tl_cover")}"></div>'),
+    t(2,'Негізгі ме, қосымша ма?','Талдау',tb(['Ақпарат','Негізгі','Қосымша'],[[e(a),'',''] for a,_ in m.INFO],[70,15,15],8)+'<p class="hint" style="margin-top:4px">Тиісті бағанға ✓ белгісін қой.</p>'),
+    t(3,'A деңгейі: жуан ба, жіңішке ме?','Түсінемін','<p class="q">Сөздерді дауысты дыбыстарына қарай бөл: ұлт, сөз, ойын, пікір, халық, көңіл, тұлға, түсінік.</p>'+tb(['Жуан дауысты сөздер','Жіңішке дауысты сөздер'],[['','']],[50,50],16),'lvA'),
+    t(4,'B деңгейі: айтылуынан жазылуын тап','Қолданамын',tb(['Айтамыз','Жазамыз'],[[e(a),''] for a,_ in m.TWO],[35,65],8.5),'lvB'),
+    t(5,'Чаттағы хатты түзет','Өмірлік жағдаят',f'<div class="row"><div class="grow"><p class="q">«Сәлем! Бүгін келалмаймын. Кітабыңды ертең апаралам». Қай сөздер қате жазылған? Хатты дұрыстап жаз.</p>{ln(3)}</div><img class="pic sm" src="{img("tl_chat")}"></div>'),
+    t(6,'C деңгейі','Талдаймын','<p class="q">Неге «бара алмадым» деп жазамыз, бірақ «баралмадым» деп айтамыз? Өз мысалыңды келтір.</p>'+ln(3),'lvC'),
+    t(7,'Тест','Білу',quiz(m.QUIZ))]
+    ans=[('1','1) адамдардың сөйлесуі, пікір алысуы; 2) айналасы туралы ойын жеткізу; 3) көзқарасы мен сезімін білдіру (оқулық, 5-бет).'),('2',', '.join(f'{i+1} – {b}' for i,(a,b) in enumerate(m.INFO))),('3 (A)','Жуан: ұлт, ойын, халық, тұлға. Жіңішке: сөз, пікір, көңіл, түсінік.'),('4 (B)','; '.join(f'{a} – {b}' for a,b in m.TWO)),('5','«Сәлем! Бүгін келе алмаймын. Кітабыңды ертең апара аламын». Қате жазылған сөздер: келалмаймын, апаралам.'),('6 (C)','Екі дауысты қатар келсе, айтқанда біреуі түсіп қалады, жазғанда екеуі де сақталады. Мысалы: ала алды – [алалды].'),('7 (Тест)','1 – B, 2 – C, 3 – A, 4 – D')]
+    return p,ans
+XCSS='''.tb{width:100%;border-collapse:collapse;font-size:10pt;table-layout:fixed}.tb th{background:var(--s);color:var(--m);font:700 9pt Carlito;padding:4px 6px;border:1px solid #c9d0da;text-align:left}.tb td{border:1px solid #c9d0da;padding:3px 6px;vertical-align:middle}
+.ev{margin:4px 0;display:flex;gap:8px;align-items:center}.cl{text-align:center;margin-top:6px}.cl>b{display:inline-block;background:var(--m);color:#fff;border-radius:8px;padding:5px 16px}.cl div{display:flex;gap:10px;margin-top:10px}.cl i{flex:1;height:19mm;border:1.4px solid var(--m);border-radius:10px}.pic.sm{width:46mm}.src{font-size:8pt;color:#5a6475;margin:6px 2px}.t{margin-top:9px}'''
+def ws(m,k):
+    p,ans=(ws_ad if k=='ad' else ws_tl)(m)
+    return (f'<!doctype html><html lang="kk"><head><meta charset="utf-8"><style>:root{{--m:{m.COLOR[0]};--s:{m.COLOR[1]}}}{W.CSS}{XCSS}</style></head><body>'
+    f'<header class="hd"><div class="num">{m.N}</div><div><small>ЖҰМЫС ПАРАҒЫ · 5-СЫНЫП · {m.SUBJ.upper()}</small><h1>{m.TOPIC}</h1></div></header>'
+    '<div class="who"><span>Аты-жөні: <i class="w"></i></span><span>Сынып: <i></i></span><span>Күні: <i></i></span></div>'+''.join(p)
+    +'<section class="refl"><h3>Рефлексия</h3><div class="ri">'+''.join(f'<div class="r1">{W.icon(i)}<span>{t}</span><i></i></div>' for i,t in (('face-g','Түсіндім'),('face-y','Сұрағым бар'),('face-r','Көмек керек')))+'</div></section>'
+    +f'<p class="src">Мәтін: {e(m.OQ)}.</p><section class="key"><h2>Мұғалімге: жауаптар</h2><p class="kt">{m.TOPIC}</p>'+''.join(f'<p><b>{a}:</b> {e(b)}</p>' for a,b in ans)+'</section></body></html>')
+
+JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();await Promise.all(j.map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`})}));await b.close()})()"""
+jobs=[]
+for k,m in (('ad',ad),('tl',tl)):
+    d=DIR[k]; os.makedirs(d,exist_ok=True); n=f'{m.N:02d}'
+    pptx(m,f'{d}/2_Слайд_{n}-сабақ.pptx')
+    s=f'{TMP}/{k}.json'; json.dump(m.KM,open(s,'w'),ensure_ascii=False); subprocess.run(['node',H+'/kmzh_build.js',s,f'{d}/1_ҚМЖ_{n}-сабақ.docx'],check=True)
+    for h,p,l in ((ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img),'4_БЖБ_№1.pdf','БЖБ №1')):
+        f=f'{TMP}/{k}{p[0]}.html'; open(f,'w').write(h); jobs.append([f,f'{d}/{p}',f'SABAQTAS Тіл · {m.SUBJ} · 5-сынып · {l}'])
+open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR)
+subprocess.run(['node',TMP+'/r.js',json.dumps(jobs)],check=True)
