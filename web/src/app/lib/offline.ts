@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react';
+import { CACHE, downloadPack, fetchManifest, offlineSupported, persist, putAll, savedVersion } from '../../shared/offlineCache';
+import { lessonDeck, lessonPlan, viewPages, type Lesson } from './data';
+
+/* Сыныпта интернет үзілсе де тақта ашылуы үшін: сервис-воркер (public/sw.js) жауаптарды сақтайды,
+   ал бұл жерде бүгінгі сабақтардың материалдарын алдын ала жүктеп қоямыз. */
+export function registerSW() {
+  if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
+  addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}
+export const swReady = () => 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
+
+const done = new Set<string>();
+/** Сабақтың тақтаға керек бәрін (презентация, сценарий, слайд пен парақ суреттері) кэшке жүктеу */
+export async function prepareLesson(l: Lesson): Promise<boolean> {
+  const k = `${l.v}|${l.n}`;
+  if (done.has(k)) return true;
+  try {
+    const [, , pres, ws] = await Promise.all([
+      l.pres ? lessonDeck(l.v, l.n) : null, l.pres ? lessonPlan(l.v, l.n) : null,
+      l.pres ? viewPages(l.v, l.n, 'pres').catch(() => null) : null,
+      l.ws ? viewPages(l.v, l.n, 'ws').catch(() => null) : null,
+    ]);
+    const imgs = [...(pres?.pages || []), ...(ws?.pages || [])];
+    for (let i = 0; i < imgs.length; i += 4) await Promise.all(imgs.slice(i, i + 4).map((u) => fetch(u).catch(() => null)));
+    done.add(k);
+    return true;
+  } catch { return false; }
+}
+
+/** Желі бар ма */
+export function useOnline() {
+  const [on, setOn] = useState(() => navigator.onLine);
+  useEffect(() => { const a = () => setOn(true), b = () => setOn(false); addEventListener('online', a); addEventListener('offline', b); return () => { removeEventListener('online', a); removeEventListener('offline', b); }; }, []);
+  return on;
+}
+
+/* ───────── Сабақты интернетсіз ашу үшін жеке-жеке сақтау ─────────
+   Бір сабаққа керектің бәрі: анимациялы презентация, сценарий, слайд пен парақ суреттері, және сайттың өзі (кабинет пен тақта). Тізім localStorage-та: 'til-off-lessons'. */
+
+const LKEY = 'til-off-lessons';
+export interface SavedLesson { at: string; bytes: number; topic: string }
+export const lessonKey = (l: Pick<Lesson, 'v' | 'n'>) => `${l.v}|${l.n}`;
+export function savedLessons(): Record<string, SavedLesson> { try { return JSON.parse(localStorage.getItem(LKEY) || '{}') || {}; } catch { return {}; } }
+export const isLessonSaved = (l: Pick<Lesson, 'v' | 'n'>) => lessonKey(l) in savedLessons();
+const writeSaved = (m: Record<string, SavedLesson>) => { try { localStorage.setItem(LKEY, JSON.stringify(m)); } catch { /* */ } window.dispatchEvent(new Event('til-off')); };
+export const lessonOfflineSupported = () => offlineSupported() && import.meta.env.PROD;
+
+/** Сабақты сақтау. onProgress(0..1). Сәтті болса — сақталған көлемі (байт), әйтпесе қате мәтіні */
+export async function saveLessonOffline(l: Lesson, onProgress?: (k: number) => void): Promise<{ ok: true; bytes: number } | { ok: false; error: string }> {
+  if (!navigator.onLine) return { ok: false, error: 'Интернет жоқ. Сабақты интернет бар кезде сақтаңыз.' };
+  void persist();
+  const parts: { w: number; run: (p: (k: number) => void) => Promise<boolean> }[] = [];
+  let bytes = 0;
+  // 1) материалдар: сервис-воркер API жауаптарын өзі сақтайды (public/sw.js → netFirst)
+  const [plan, deck, pres, ws, app] = await Promise.all([
+    lessonPlan(l.v, l.n), lessonDeck(l.v, l.n),
+    l.pres ? viewPages(l.v, l.n, 'pres').catch(() => null) : null,
+    l.ws ? viewPages(l.v, l.n, 'ws').catch(() => null) : null,
+    fetchManifest(),
+  ]);
+  if (plan.status === 402) return { ok: false, error: 'Бұл сабақ жазылыммен ашылады.' };
+  if (plan.status === 401) return { ok: false, error: 'Сессия аяқталды. Кабинетке қайта кіріңіз.' };
+  if (plan.status >= 400 || !deck && !pres && !ws) return { ok: false, error: 'Материалдарды алу мүмкін болмады. Қайталап көріңіз.' };
+  const imgs = [...(pres?.pages || []), ...(ws?.pages || [])];
+  // 2) сайттың қабығы мен тақтаның коды, сабақтар тізімі
+  if (app) { bytes += savedVersion() === app.version ? 0 : app.bytes || 0; parts.push({ w: 3, run: (p) => downloadPack(app, p) }); }
+  parts.push({ w: 0.2, run: (p) => putAll(['/lessons.json'], p) });
+  // 3) слайд пен парақ суреттері (/pv/* — кэш бірінші)
+  if (imgs.length) parts.push({ w: imgs.length * 0.3, run: (p) => putAll(imgs, p, { skip: true }) });
+  const total = parts.reduce((s, x) => s + x.w, 0) + 1;
+  let base = 1; onProgress?.(base / total);
+  let ok = true;
+  for (const x of parts) { const b0 = base; ok = (await x.run((k) => onProgress?.((b0 + k * x.w) / total))) && ok; base += x.w; onProgress?.(base / total); }
+  if (!ok) return { ok: false, error: 'Кейбір файлдар жүктелмеді. Интернетті тексеріп, қайталаңыз.' };
+  // нақты көлем
+  try {
+    const sum = async (cache: string, list: string[]) => { const c = await caches.open(cache); let s = 0; for (const f of list) { const r = await c.match(f); if (r) s += +(r.headers.get('Content-Length') || 0) || (await r.clone().blob()).size; } return s; };
+    bytes += await sum(CACHE, imgs);
+  } catch { /* */ }
+  const m = savedLessons(); m[lessonKey(l)] = { at: new Date().toISOString(), bytes, topic: l.topic }; writeSaved(m);
+  return { ok: true, bytes };
+}
+
+/** Сабақты тізімнен алып тастау (ортақ файлдар қалады) */
+export async function removeLessonOffline(l: Lesson) {
+  const m = savedLessons(); delete m[lessonKey(l)]; writeSaved(m);
+}
+
+/** Сақталған сабақтар өзгергенде қайта сызу */
+export function useSavedLessons() {
+  const [m, setM] = useState(savedLessons);
+  useEffect(() => { const f = () => setM(savedLessons()); addEventListener('til-off', f); addEventListener('storage', f); return () => { removeEventListener('til-off', f); removeEventListener('storage', f); }; }, []);
+  return m;
+}
+
+/** Сайт жаңарғанда сақталған сабақтар интернетсіз ашыла беруі үшін қабықты фонда жаңарту */
+export async function refreshAppPack() {
+  if (!lessonOfflineSupported() || !navigator.onLine || !Object.keys(savedLessons()).length) return;
+  const app = await fetchManifest(); if (app && app.version !== savedVersion()) await downloadPack(app);
+}
+export const mb = (b: number) => (b / 1048576).toFixed(1).replace('.', ',') + ' МБ';

@@ -1,0 +1,56 @@
+import type { DeckData, Slide } from '../deck/types';
+
+/* Сабақтағы сұрақ: түрлері, жауапты тексеру, слайдтан сұрақ жасау. Желісіз таза логика (USB нұсқасы да қолданады) */
+
+export type QKind = 'choice' | 'text' | 'number';
+export interface LiveQuestion {
+  id: string; kind: QKind; text: string; options?: string[];
+  correct?: string;      // дұрыс жауап (оқушыға тек reveal кезінде көрінеді)
+  open: boolean;         // жауап қабылданады ма
+  reveal: boolean;       // дұрыс жауап көрсетілді ме
+  /** командалық жарыс: [атауы, ұпайы, түсі] және телефон (қатысушы id) → команда нөмірі */ race?: { teams: [string, number, string][]; who: Record<string, number> };
+}
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+/** Жауапты салыстыру үшін қалыпқа келтіру: кіші әріп, бос орын, үтір/нүкте, бірлік алдындағы бос орын */
+export const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/,/g, '.').replace(/[«»"'()]/g, '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+/** Мәтіндік жауап дұрыс па: толық сәйкестік немесе дұрыс жауаптың негізгі бөлігі (сан/сөз) бар */
+export function isCorrect(q: LiveQuestion, a: string) {
+  if (!q.correct) return null;
+  const x = norm(a), c = norm(q.correct);
+  if (q.kind === 'choice') return x === c;
+  if (x === c) return true;
+  const num = (s: string) => (s.match(/-?\d+(\.\d+)?/) || [null])[0];
+  if (q.kind === 'number' || (num(c) && c.replace(/[^a-zа-яәғқңөұүһі]/g, '').length < 6)) return num(x) !== null && num(x) === num(c);
+  return c.length >= 3 && (x.includes(c) || (x.length >= 3 && c.includes(x)));
+}
+
+/* ───────── жылдам сұрақтар және слайдтан сұрақ ───────── */
+export const QUICK: { label: string; make: () => Omit<LiveQuestion, 'open' | 'reveal'> }[] = [
+  { label: 'A / B / C / D', make: () => ({ id: rid(), kind: 'choice', text: 'Тақтадағы сұрақтың дұрыс жауабын таңда', options: ['A', 'B', 'C', 'D'] }) },
+  { get label() { return 'Иә / Жоқ'; }, make: () => ({ id: rid(), kind: 'choice', text: 'Тұжырым дұрыс па?', options: ['Иә', 'Жоқ'] }) },
+  { get label() { return 'Түсіндің бе?'; }, make: () => ({ id: rid(), kind: 'choice', text: 'Тақырып саған түсінікті ме?', options: ['Түсіндім', 'Жартылай', 'Түсінбедім'] }) },
+  { get label() { return 'Сан'; }, make: () => ({ id: rid(), kind: 'number', text: 'Жауабыңды сан түрінде жаз' }) },
+  { get label() { return 'Мәтін'; }, make: () => ({ id: rid(), kind: 'text', text: 'Жауабыңды жаз' }) },
+];
+
+export type SlideQ = Omit<LiveQuestion, 'open' | 'reveal'> & { tag?: string };
+const strip = (t: string) => t.replace(/\*\*/g, '').replace(/^Тапсырма:\s*/i, '').trim();
+/** Слайдтан жіберуге болатын сұрақтар: тест, деңгейлік тапсырма, болжам */
+export function fromSlide(s: Slide | null): SlideQ[] {
+  if (!s) return [];
+  switch (s.t) {
+    case 'poll': return [{ id: rid(), kind: 'choice', text: strip(s.q), options: s.opts.map(strip), correct: strip(s.opts[s.ok]) }];
+    case 'job': return [{ id: rid(), kind: 'text', text: strip(s.q), correct: strip(s.answer), tag: s.level }];
+    case 'ask': return [{ id: rid(), kind: 'text', text: strip(s.q), tag: '?' }];
+    default: return [];
+  }
+}
+/** Сабақтың тесті (A/B/C/D, дұрыс жауабы белгілі) */
+export function quizOf(d: DeckData | null): SlideQ[] {
+  return (d?.quiz || []).map(([text, options, correct]) => ({ id: rid(), kind: 'choice' as const, text, options, correct, tag: 'T' }));
+}
+/** Бүкіл сабақтың сұрақтары (слайд нөмірімен) */
+export function fromDeck(slides: Slide[]): { at: number; q: SlideQ }[] {
+  return slides.flatMap((s, at) => fromSlide(s).map((q) => ({ at, q })));
+}
