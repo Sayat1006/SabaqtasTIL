@@ -5,9 +5,9 @@ import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); M, P = R + '/materials', R + '/public'
 sys.path[:0] = [R + '/ulgi/_src', R + '/tools']
-import ad, tl, lessons
-# курс, мазмұн модулі, қалтасы, БЖБ өтетін сабақтың нөмірі, ҚМЖ/слайд файлдарының нөмірі
-SETS = [('til-5', tl, '5-qazaq-tili', 9), ('adebiet-5', ad, '5-qazaq-adebieti', 5)]
+import ad, tl, ad01, ad03, ad05, lessons
+# курс, мазмұн модулі, қалтасы, БЖБ өтетін сабақтың нөмірі (БЖБ-сы басқа жолда шықса, None)
+SETS = [('til-5', tl, '5-qazaq-tili', 9), ('adebiet-5', ad01, '5-qazaq-adebieti', None), ('adebiet-5', ad03, '5-qazaq-adebieti', None), ('adebiet-5', ad, '5-qazaq-adebieti', 5), ('adebiet-5', ad05, '5-qazaq-adebieti', None)]
 SAMPLES = {'til-5': 2, 'adebiet-5': 4}  # тіркелусіз ашық үлгілер
 num = lambda s: [int(x) for x in re.findall(r'\d+', s)] or [0]
 plain = lambda s: re.sub(r'\{\{(.+?)\}\}', r'(\1)', re.sub(r'//(.+?)//', r'\1', s)).replace('**', '')
@@ -30,21 +30,22 @@ def main():
         n, key = m.N, f'{v}:{m.N}'; os.makedirs(f'{M}/{v}', exist_ok=True)
         src = {}
         for kind, pat, k in (('kmzh', '1_', n), ('pres', '2_', n), ('ws', '3_', n), ('sa', '4_', sa_n)):
-            f = glob.glob(f'{R}/ulgi/{folder}/{pat}*')[0]; to = f'{M}/{v}/{kind}_{k:03d}{os.path.splitext(f)[1]}'; shutil.copy(f, to); src[kind] = (to, k)
+            if k is None: continue
+            f = glob.glob(f'{R}/ulgi/{folder}/{pat}*' + ('' if kind == 'sa' else f'_{k:02d}-сабақ.*'))[0]; to = f'{M}/{v}/{kind}_{k:03d}{os.path.splitext(f)[1]}'; shutil.copy(f, to); src[kind] = (to, k)
         W(f'{M}/decks/{v}-{n}.json', {'v': v, 'n': n, 'grade': int(v.split('-')[1]), 'topic': m.TOPIC, 'slides': m.SLIDES, 'quiz': [[q, o, o[k]] for q, o, k in m.QUIZ]})
         st = m.KM['stages']; plans[key] = [{'stage': s['name'], 'min': num(s['time'])[-1] - num(s['time'])[0], 'sub': s['slides'], 'teacher': [plain(t) for t in s['teacher'] if isinstance(t, str)]} for s in st]
         paths[key] = [{'s': s['name'], 'a': num(s['time'])[0], 'b': num(s['time'])[-1], 'f': num(s['slides'])[0], 'l': num(s['slides'])[-1], 'd': [plain(t) for t in s['teacher'] if isinstance(t, str)]} for s in st]
-        sm = {'v': v, 'n': n, 'topic': m.TOPIC, 'bolim': re.sub(r'^\d+\.\s*', '', m.BOLIM)}; sd = f'{P}/samples/{v}'; os.makedirs(sd)
+        sm = {'v': v, 'n': n, 'topic': m.TOPIC, 'bolim': re.sub(r'^\d+\.\s*', '', m.BOLIM)}; sd = f'{P}/samples/{v}'; is_sample = SAMPLES.get(v) == n; is_sample and os.makedirs(sd)
         for kind, (f, k) in src.items():
             ims = pages(f, 1280 if kind == 'pres' else 1000, tmp); names = []
             for i, im in enumerate(ims):
                 h = hashlib.sha256(im.tobytes() + b'sabaqtas-til').hexdigest()[:16]; im.save(f'{P}/pv/{h}.webp', quality=80, method=6); names.append(h + '.webp')
             prev[f'{v}:{k}:{kind}'] = {'files': names, 'w': ims[0].width, 'h': ims[0].height}
-            if kind == 'sa': continue  # БЖБ жауабымен бірге: оқушыға ашық тұрмауы керек
+            print(v, n, kind, len(ims), 'бет')
+            if kind == 'sa' or not is_sample: continue  # БЖБ жауабымен бірге: оқушыға ашық тұрмауы керек
             shutil.copy(f, sd + '/' + os.path.basename(f))
             sm[kind] = {'file': os.path.basename(f), 'size': os.path.getsize(f), 'pages': [[x, im.width, im.height] for x, im in zip(names, ims)]}
-            print(v, kind, len(ims), 'бет')
-        shutil.copy(f'{M}/decks/{v}-{n}.json', sd + '/deck.json'); samples.append(sm)
+        if is_sample: shutil.copy(f'{M}/decks/{v}-{n}.json', sd + '/deck.json'); samples.append(sm)
         im = Image.open(f"{R}/ulgi/_src/art/{m.SLIDES[0]['art']}.png").convert('RGB'); s = min(im.size); im = im.crop(((im.width - s) // 2, (im.height - s) // 2, (im.width + s) // 2, (im.height + s) // 2)).resize((192, 192)); im.save(f'{P}/th/{v}-{n}.webp', quality=82)
     lessons.main(); man = json.load(open(M + '/manifest.json', encoding='utf8'))
     for s in samples:

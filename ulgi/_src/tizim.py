@@ -19,8 +19,8 @@ def tb(d,h,rows,ws):
         c=t.rows[0].cells if r is h else t.add_row().cells
         for j,x in enumerate(r):
             c[j].width=Cm(ws[j]); p=c[j].paragraphs[0]; p.paragraph_format.space_after=Pt(0); u=p.add_run(x); u.bold=r is h; u.font.size=Pt(11)
-def make(DIR):
-    for k,x in (('ad',AD),('tl',TL)):
+def make(DIR,more=()):
+    for k,x,no in [('ad',AD,4),('tl',TL,2)]+[(k,dict(m.CHECK,t=f'{m.SUBJ}, 5-сынып. {m.N}-сабақ: {m.TOPIC}',src=m.OQ),m.N) for k,m in more]:
         d=Document(); s=d.sections[0]; s.page_width,s.page_height=Cm(21),Cm(29.7); s.left_margin=s.right_margin=Cm(1.6); s.top_margin=s.bottom_margin=Cm(1.5)
         n=d.styles['Normal']; n.font.name='Times New Roman'; n.font.size=Pt(12); n.element.rPr.rFonts.set(qn('w:eastAsia'),'Times New Roman'); n.paragraph_format.space_after=Pt(4)
         def H(t,z=13):
@@ -32,4 +32,4 @@ def make(DIR):
         H('4. Шешім керек жайттар')
         for t in x['n']: d.add_paragraph('☐ '+t)
         H('Пән мұғалімінің ескертпесі'); [d.add_paragraph('_'*78) for _ in range(4)]
-        d.save(DIR[k]+'/5_Тексеру_тізімі.docx')
+        d.save(DIR[k]+f'/5_Тексеру_тізімі_{no:02d}-сабақ.docx')

@@ -20,7 +20,7 @@ bash tests/db_test.sh      # жергілікті Postgres керек
 ```
 
 ## Жаңа сабақ қосу
-1. `ulgi/` ішінде материалды жасап, `tools/publish.py` → `SETS` тізіміне қосу.
+1. `ulgi/_src/` ішінде `ad01.py` үлгісімен модуль жазып (SLIDES, KM, WS, CHECK), `build.py` мен `tools/publish.py` → `SETS` тізіміне қосу; `python3 ulgi/_src/build.py ad01`.
 2. `python3 tools/publish.py && python3 tools/ktzh_docx.py`
 3. Тексеру тізімін пән мұғаліміне көрсету.
 

@@ -139,7 +139,7 @@ def tl_chat():
 def bz_listen():
     park(); w=mat('#a8703c',.6,bump=.3,bscale=10,vary=.12); [box((0,1.0+.0*i,.95+.0*i) if i<0 else (0,1.05,1.25+.35*i),(4.6,.08,.24),w) for i in range(2)]; box((0,.7,.85),(4.6,.6,.1),w); [box((s*1.9,.8,.42),(.12,.6,.85),mat('#3a4048',.4,metal=.8)) for s in(-1,1)]
     dots(bubble((-.95,0,3.95),1.9,.9,'#17a05d',.1)); boy((-1.0,0,0),.4,'#1c7f4f',mood='talk',arms=[OPENL,OPEN],look=(.6,0)); boy((1.0,0,0),-.4,'#6d3fb0',hair='braids',mood='smile',arms=[HEARTL,((.78,-.1,1.75),(.68,-.2,2.12))],look=(-.7,0),head=(0,.12,0)); cam((0,-11.4,2.3),(0,0,2.2),50,4)
-S={k:v for k,v in globals().items() if callable(v)}
+if __name__=='__main__': sys.modules['art3d']=sys.modules['__main__']; import art3d_ad; globals().update({k:v for k,v in vars(art3d_ad).items() if k[:2] in('a1','a3','a5')})
 if __name__=='__main__':
     n,out=sys.argv[1:3]; w=int(sys.argv[3]) if len(sys.argv)>3 else 1600; spp=int(sys.argv[4]) if len(sys.argv)>4 else 96
     reset(); globals()[n]()

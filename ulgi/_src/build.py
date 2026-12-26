@@ -5,7 +5,7 @@ H=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.dirname(H)
 FZ=os.environ.get('FZ','/home/user/sayat1006/fizika-sandygy'); sys.path[:0]=[H, FZ+'/tools/deck']
 import build_pptx3 as P3
 from pptx import Presentation
-import ad, tl, bzhb
+import ad, tl, bzhb, ad01, ad03, ad05
 import tempfile,glob as _g
 P3.ART=tempfile.mkdtemp()  # слайдқа JPEG көшірме: файл жеңіл болады (атауы .png, pptx түрін мазмұнынан таниды)
 from PIL import Image as _I
@@ -81,9 +81,9 @@ def ws_tl(m):
     ans=[('1','1) адамдардың сөйлесуі, пікір алысуы; 2) айналасы туралы ойын жеткізу; 3) көзқарасы мен сезімін білдіру (оқулық, 5-бет).'),('2',', '.join(f'{i+1} – {b}' for i,(a,b) in enumerate(m.INFO))),('3 (A)','Жуан: ұлт, ойын, халық, тұлға. Жіңішке: сөз, пікір, көңіл, түсінік.'),('4 (B)','; '.join(f'{a} – {b}' for a,b in m.TWO)),('5','«Сәлем! Бүгін келе алмаймын. Кітабыңды ертең апара аламын». Қате жазылған сөздер: келалмаймын, апаралам.'),('6 (C)','Екі дауысты қатар келсе, айтқанда біреуі түсіп қалады, жазғанда екеуі де сақталады. Мысалы: ала алды – [алалды].'),('7 (Тест)','1 – B, 2 – C, 3 – A, 4 – D')]
     return p,ans
 XCSS='''.tb{width:100%;border-collapse:collapse;font-size:10pt;table-layout:fixed}.tb th{background:var(--s);color:var(--m);font:700 9pt Carlito;padding:4px 6px;border:1px solid #c9d0da;text-align:left}.tb td{border:1px solid #c9d0da;padding:3px 6px;vertical-align:middle}
-.ev{margin:4px 0;display:flex;gap:8px;align-items:center}.cl{text-align:center;margin-top:6px}.cl>b{display:inline-block;background:var(--m);color:#fff;border-radius:8px;padding:5px 16px}.cl div{display:flex;gap:10px;margin-top:10px}.cl i{flex:1;height:19mm;border:1.4px solid var(--m);border-radius:10px}.pic.sm{width:46mm}.src{font-size:8pt;color:#5a6475;margin:6px 2px}.t{margin-top:9px}'''
+.bl{display:inline-block;width:62mm;border-bottom:1.3px solid #7a8494}.ev{margin:4px 0;display:flex;gap:8px;align-items:center}.cl{text-align:center;margin-top:6px}.cl>b{display:inline-block;background:var(--m);color:#fff;border-radius:8px;padding:5px 16px}.cl div{display:flex;gap:10px;margin-top:10px}.cl i{flex:1;height:19mm;border:1.4px solid var(--m);border-radius:10px}.pic.sm{width:46mm}.src{font-size:8pt;color:#5a6475;margin:6px 2px}.t{margin-top:9px}'''
 def ws(m,k):
-    p,ans=(ws_ad if k=='ad' else ws_tl)(m)
+    p,ans=m.WS(sys.modules[__name__]) if hasattr(m,'WS') else (ws_ad if k=='ad' else ws_tl)(m)
     return (f'<!doctype html><html lang="kk"><head><meta charset="utf-8"><style>:root{{--m:{m.COLOR[0]};--s:{m.COLOR[1]}}}{W.CSS}{XCSS}</style></head><body>'
     f'<header class="hd"><div class="num">{m.N}</div><div><small>ЖҰМЫС ПАРАҒЫ · 5-СЫНЫП · {m.SUBJ.upper()}</small><h1>{m.TOPIC}</h1></div></header>'
     '<div class="who"><span>Аты-жөні: <i class="w"></i></span><span>Сынып: <i></i></span><span>Күні: <i></i></span></div>'+''.join(p)
@@ -92,11 +92,14 @@ def ws(m,k):
 
 JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();await Promise.all(j.map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`})}));await b.close()})()"""
 jobs=[]
-for k,m in (('ad',ad),('tl',tl)):
+only=set(sys.argv[1:])  # мысалы: python3 build.py ad01 ad03; бос болса, бәрі
+for k,m in (('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)):
+    if only and m.__name__ not in only: continue
     d=DIR[k]; os.makedirs(d,exist_ok=True); n=f'{m.N:02d}'
     pptx(m,f'{d}/2_Слайд_{n}-сабақ.pptx')
-    s=f'{TMP}/{k}.json'; json.dump(m.KM,open(s,'w'),ensure_ascii=False); subprocess.run(['node',H+'/kmzh_build.js',s,f'{d}/1_ҚМЖ_{n}-сабақ.docx'],check=True)
-    for h,p,l in ((ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img),'4_БЖБ_№1.pdf','БЖБ №1')):
-        f=f'{TMP}/{k}{p[0]}.html'; open(f,'w').write(h); jobs.append([f,f'{d}/{p}',f'SABAQTAS Тіл · {m.SUBJ} · 5-сынып · {l}'])
-open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR)
+    s=f'{TMP}/{k}{n}.json'; json.dump(m.KM,open(s,'w'),ensure_ascii=False); subprocess.run(['node',H+'/kmzh_build.js',s,f'{d}/1_ҚМЖ_{n}-сабақ.docx'],check=True)
+    for h,p,l in ((ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img) if m in(ad,tl) else '','4_БЖБ_№1.pdf','БЖБ №1')):
+        if not h: continue
+        f=f'{TMP}/{k}{n}{p[0]}.html'; open(f,'w').write(h); jobs.append([f,f'{d}/{p}',f'SABAQTAS Тіл · {m.SUBJ} · 5-сынып · {l}'])
+open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR,[('ad',m) for m in(ad01,ad03,ad05)])
 subprocess.run(['node',TMP+'/r.js',json.dumps(jobs)],check=True)
