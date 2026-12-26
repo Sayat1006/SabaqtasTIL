@@ -33,6 +33,8 @@ def art(f):
     if not n.startswith(('km_', 'bz_')) or n in ('bz_new', 'bz_listen'): im = Image.open(f).convert('RGB'); im.thumbnail((1600, 1600)); im.save(f'{P}/art/{n}.webp', quality=84, method=6)
 
 def main():
+    need = {x for _, m, *_ in SETS for s in m.SLIDES for x in [s.get('art')] + [i.get('art') for i in s.get('items', []) if isinstance(i, dict)] if x}
+    no = sorted(x for x in need if not os.path.exists(f'{R}/ulgi/_src/art/{x}.png')); assert not no, f'сурет жоқ: {no}'
     tmp = tempfile.mkdtemp(); plans, paths, prev, samples = {}, {}, {}, []
     for d in ('pv', 'samples', 'th', 'art'): shutil.rmtree(f'{P}/{d}', ignore_errors=True); os.makedirs(f'{P}/{d}')
     SRC = {}
