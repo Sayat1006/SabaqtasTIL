@@ -28,7 +28,7 @@ def s2_modern():
     for x,c in((-2.9,'#ffb020'),(0,'#ff6b8a'),(2.9,'#2fb7a3')): E=empty((x,2.2,2.3)); box((0,0,0),(2.4,.12,4.0),mat(c,.5,coat=.3),E,.2)
     boy((-1.9,0,0),.15,OR,mood='laugh',arms=[UPL,DN]); boy((0,-.2,0),0,PK,hair='braids',mood='smile',arms=[((-.7,-.1,1.25),(-.38,-.35,1.1)),OPEN]); boy((1.9,0,0),-.15,GR,mood='smile',arms=[DNL,((.7,-.1,1.25),(.38,-.35,1.1))]); cam((0,-11.4,2.4),(0,0,2.1),48)
 def nat(x,y,r,c,k='m',**a):
-    return human((x,y,0),r,a.pop('sc',1),coat=c,trim='#f0c14b',hat=HK if k=='m' else ('#c22f63','#f2eee6',.32),hair='short' if k=='m' else 'braids',**a)
+    return human((x,y,a.pop('z',0)),r,a.pop('sc',1),coat=c,trim='#f0c14b',hat=HK if k=='m' else ('#c22f63','#f2eee6',.32),hair='short' if k=='m' else 'braids',**a)
 def s2_national():
     aul(); nat(-1.9,.1,.15,'#1f5fbf',mood='smile',arms=[UPL,DN]); nat(-.65,-.1,.05,'#c22f63','f',mood='laugh',arms=[HEARTL,OPEN]); elder((.75,.1,0),-.05,sc=1.02,mood='smile',arms=[DNL,HEART]); nat(2.05,.1,-.15,'#0e7c86','f',mood='smile',arms=[OPENL,UP]); cam((0,-11.6,2.4),(0,0,2.1),48,4)
 def s2_qarqara():
