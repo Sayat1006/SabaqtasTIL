@@ -36,6 +36,8 @@ export function dayPart(h = new Date().getHours()) { return h < 5 ? 'түн' : h
 export function firstName(full = '') { const p = full.split(' ').filter(Boolean); return p[1] || p[0] || ''; }
 
 const offlineMsg = () => 'Интернет байланысы жоқ. Тексеріп, қайталап көріңіз.';
+/** Поштасыз логин («admin») осы ішкі мекенжаймен сақталады; оған хат келмейді */
+export const toEmail = (login: string) => { const l = login.trim().toLowerCase(); return l.includes('@') ? l : l + '@sabaqtas-til.vercel.app'; };
 export function authError(e: { message?: string } | null) {
   const m = (e && e.message) || '';
   if (/Invalid login/i.test(m)) return 'Логин немесе құпиясөз қате.';

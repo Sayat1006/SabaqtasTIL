@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../lib/account';
 import { CONFIG, courseNames, week } from '../lib/config';
-import { loadLessons, money, sb, type Lesson, type PayRequest, type Profile, type Sub } from '../lib/data';
+import { loadLessons, money, sb, type Lesson, type PayRequest, type Profile, type Sub, toEmail } from '../lib/data';
 import { Note, PasswordInput, Segmented, useToast } from '../ui/kit';
 import { AccountNav, Footer } from '../ui/Layout';
 import { allReviews, type Review } from '../lib/reviews';
@@ -33,15 +33,15 @@ function AdminLogin() {
   const [msg, setMsg] = useState('');
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setMsg('');
-    const f = new FormData(e.currentTarget), u = String(f.get('u')).trim().toLowerCase();
+    const f = new FormData(e.currentTarget), u = toEmail(String(f.get('u')));
     const { error } = await sb.auth.signInWithPassword({ email: u, password: String(f.get('p')) });
-    if (error) setMsg(/Invalid login/i.test(error.message) ? 'Email немесе құпиясөз қате.' : 'Қате: ' + error.message);
+    if (error) setMsg(/Invalid login/i.test(error.message) ? 'Логин немесе құпиясөз қате.' : 'Қате: ' + error.message);
   };
   return (
     <section className="auth page-enter">
       <div className="auth__head"><h1 className="t-title">Әкімші панелі</h1></div>
       <form className="form" onSubmit={submit}>
-        <label className="field"><span>Email</span><input className="input" name="u" autoComplete="username" autoCapitalize="off" spellCheck={false} required /></label>
+        <label className="field"><span>Email немесе логин</span><input className="input" name="u" autoComplete="username" autoCapitalize="off" spellCheck={false} required /></label>
         <label className="field"><span>Құпиясөз</span><PasswordInput name="p" autoComplete="current-password" required /></label>
         <Note>{msg}</Note>
         <button className="btn btn--lg btn--primary btn--block" type="submit">Кіру</button>

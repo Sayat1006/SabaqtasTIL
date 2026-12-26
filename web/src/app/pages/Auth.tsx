@@ -2,12 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
 import { CONFIG } from '../lib/config';
-import { AccountError, accountFn, authError, sb } from '../lib/data';
+import { AccountError, accountFn, authError, sb, toEmail } from '../lib/data';
 import { Note, PasswordInput, Segmented } from '../ui/kit';
 import { useFreeOffer } from '../lib/free';
 
-/** Поштасыз логин («admin») осы ішкі мекенжаймен сақталады; оған хат келмейді */
-const toEmail = (login: string) => { const l = login.trim().toLowerCase(); return l.includes('@') ? l : l + '@sabaqtas-til.vercel.app'; };
 
 /** Кіру және тіркелу (кабинетке кірмеген мұғалім /app бетінде осыны көреді) */
 export function AuthView() {
