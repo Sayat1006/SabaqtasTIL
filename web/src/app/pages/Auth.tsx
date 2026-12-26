@@ -6,7 +6,8 @@ import { AccountError, accountFn, authError, sb } from '../lib/data';
 import { Note, PasswordInput, Segmented } from '../ui/kit';
 import { useFreeOffer } from '../lib/free';
 
-const toEmail = (login: string) => login.trim().toLowerCase();
+/** Поштасыз логин («admin») осы ішкі мекенжаймен сақталады; оған хат келмейді */
+const toEmail = (login: string) => { const l = login.trim().toLowerCase(); return l.includes('@') ? l : l + '@sabaqtas-til.vercel.app'; };
 
 /** Кіру және тіркелу (кабинетке кірмеген мұғалім /app бетінде осыны көреді) */
 export function AuthView() {
@@ -45,7 +46,7 @@ function Login({ login, setLogin, known }: { login: string; setLogin: (v: string
   };
   return (
     <form className="form" onSubmit={submit}>
-      <label className="field"><span>Email</span><input className="input" name="login" type="email" autoComplete="username" autoCapitalize="off" spellCheck={false} required value={login} onChange={(e) => setLogin(e.target.value)} /></label>
+      <label className="field"><span>Email немесе логин</span><input className="input" name="login" type="text" inputMode="email" autoComplete="username" autoCapitalize="off" spellCheck={false} required value={login} onChange={(e) => setLogin(e.target.value)} /></label>
       <label className="field"><span>Құпиясөз</span><PasswordInput name="password" autoComplete="current-password" required minLength={6} autoFocus={known} /></label>
       {msg && <Note kind={msg.kind}>{msg.text}</Note>}
       <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy || !CONFIG.ready}>{busy ? 'Кіріп жатыр…' : 'Кіру'}</button>
@@ -123,6 +124,7 @@ export function RecoverView() {
         <label className="field"><span>Жаңа құпиясөз</span><PasswordInput name="password" autoComplete="new-password" required minLength={6} /></label>
         {msg && <Note kind={msg.kind}>{msg.text}</Note>}
         <button className="btn btn--lg btn--primary btn--block" type="submit">Сақтау</button>
+        <button className="link" type="button" style={{ justifySelf: 'center' }} onClick={endRecovery}>Бас тарту</button>
       </form>
     </section>
   );

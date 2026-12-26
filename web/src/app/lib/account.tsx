@@ -17,6 +17,8 @@ interface Account {
   patchProfile: (p: Partial<Profile>) => void;
   markGot: (key: string) => void;
   endRecovery: () => void;
+  /** Мәзірдегі «Құпиясөзді ауыстыру» */
+  startRecovery: () => void;
   /** Курстың (пән + сынып) белсенді жазылымы (тегін сынақ пен әкімші ашқан тегін кезең де есептеледі) */
   subOf: (course: string) => Sub | undefined;
   /** Қазір жүріп жатқан тегін кезең (жоқ болса null) */
@@ -96,6 +98,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       reload: () => load(session),
       patchProfile: (x) => setProfile((p) => (p ? { ...p, ...x } : p)),
       markGot: (k) => setGot((g) => new Set(g).add(k)),
+      startRecovery: () => setRecovering(true),
       endRecovery: () => { setRecovering(false); history.replaceState(null, '', '/app'); },
       free: free && free.starts <= today && free.ends >= today ? free : null,
       subOf: (c) => {

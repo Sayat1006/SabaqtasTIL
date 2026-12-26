@@ -31,7 +31,7 @@ export function openSheet(id: SheetId) {
 
 /** Кабинеттің жоғарғы жолағы: профиль мәзірі (жазылым, сабақ кестесі, оқушылар, Telegram, профиль, шығу) */
 export function AccountNav() {
-  const { session, profile } = useAccount();
+  const { session, profile, startRecovery } = useAccount();
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -60,6 +60,7 @@ export function AccountNav() {
             <button role="menuitem" type="button" onClick={() => go('classes')}>Сабақ кестем</button>
             {CONFIG.telegramBot && <button role="menuitem" type="button" onClick={() => go('tg')}>Telegram</button>}
             <button role="menuitem" type="button" onClick={() => go('profile')}>Профиль</button>
+            <button role="menuitem" type="button" onClick={() => { setOpen(false); startRecovery(); nav('/app'); }}>Құпиясөзді ауыстыру</button>
             <button role="menuitem" type="button" onClick={() => go('chat')}>Әкімшіге жазу{unread > 0 && <span className="umenu__badge">{unread}</span>}</button>
             <button role="menuitem" type="button" onClick={() => go('review')}>Пікір қалдыру</button>
             {profile?.is_admin && <Link role="menuitem" to="/admin" onClick={() => setOpen(false)}>Әкімші</Link>}
