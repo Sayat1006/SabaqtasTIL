@@ -5,11 +5,11 @@ H=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.dirname(H)
 FZ=os.environ.get('FZ','/home/user/sayat1006/fizika-sandygy'); sys.path[:0]=[H, FZ+'/tools/deck']
 import build_pptx3 as P3
 from pptx import Presentation
-import ad, tl, bzhb, ad01, ad03, ad05
+import ad, tl, bzhb, ad01, ad03, ad05, dars, tjb
 import tempfile,glob as _g
 P3.ART=tempfile.mkdtemp()  # слайдқа JPEG көшірме: файл жеңіл болады (атауы .png, pptx түрін мазмұнынан таниды)
 from PIL import Image as _I
-for _f in _g.glob(H+'/art/*.png'): _I.open(_f).convert('RGB').save(P3.ART+'/'+os.path.basename(_f),'JPEG',quality=90)
+for _f in _g.glob(H+'/art/*.png'): _i=_I.open(_f).convert('RGB'); _i.thumbnail((1280,1280)); _i.save(P3.ART+'/'+os.path.basename(_f),'JPEG',quality=84)
 DIR={'ad':OUT+'/5-qazaq-adebieti','tl':OUT+'/5-qazaq-tili'}
 TMP=os.environ.get('TMPD','/tmp/ulgi'); os.makedirs(TMP,exist_ok=True)
 
@@ -90,16 +90,21 @@ def ws(m,k):
     +'<section class="refl"><h3>Рефлексия</h3><div class="ri">'+''.join(f'<div class="r1">{W.icon(i)}<span>{t}</span><i></i></div>' for i,t in (('face-g','Түсіндім'),('face-y','Сұрағым бар'),('face-r','Көмек керек')))+'</div></section>'
     +f'<p class="src">Мәтін: {e(m.OQ)}.</p><section class="key"><h2>Мұғалімге: жауаптар</h2><p class="kt">{m.TOPIC}</p>'+''.join(f'<p><b>{a}:</b> {e(b)}</p>' for a,b in ans)+'</section></body></html>')
 
-JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();await Promise.all(j.map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`})}));await b.close()})()"""
+JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();for(let i=0;i<j.length;i+=6)await Promise.all(j.slice(i,i+6).map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`});await g.close()}));await b.close()})()"""
 jobs=[]
 only=set(sys.argv[1:])  # мысалы: python3 build.py ad01 ad03; бос болса, бәрі
-for k,m in (('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)):
-    if only and m.__name__ not in only: continue
+TIL=dars.ALL()  # python3 build.py til0 → 1–9-сабақ; til003 → бір сабақ
+ON=lambda m: not only or any(m.__name__==o or (o.startswith('til') and m.__name__.startswith(o)) for o in only)
+for k,m in [('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)]+[('tl',m) for m in TIL]:
+    if not ON(m): continue
     d=DIR[k]; os.makedirs(d,exist_ok=True); n=f'{m.N:02d}'
     pptx(m,f'{d}/2_Слайд_{n}-сабақ.pptx')
     s=f'{TMP}/{k}{n}.json'; json.dump(m.KM,open(s,'w'),ensure_ascii=False); subprocess.run(['node',H+'/kmzh_build.js',s,f'{d}/1_ҚМЖ_{n}-сабақ.docx'],check=True)
-    for h,p,l in ((ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img) if m in(ad,tl) else '','4_БЖБ_№1.pdf','БЖБ №1')):
+    for h,p,l in (('' if hasattr(m,'NOWS') else ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img) if m in(ad,tl) else '','4_БЖБ_№1.pdf','БЖБ №1')):
         if not h: continue
         f=f'{TMP}/{k}{n}{p[0]}.html'; open(f,'w').write(h); jobs.append([f,f'{d}/{p}',f'SABAQTAS Тіл · {m.SUBJ} · 5-сынып · {l}'])
-open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR,[('ad',m) for m in(ad01,ad03,ad05)])
+open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR,[('ad',m) for m in(ad01,ad03,ad05) if ON(m)]+[('tl',m) for m in TIL if ON(m)])
+for q,X in tjb.X.items():
+    if X.get('old') or only and q not in only: continue
+    nm=('БЖБ' if q[0]=='b' else 'ТЖБ')+f'_№{q[1:]}'; f=f'{TMP}/{q}.html'; open(f,'w').write(bzhb.page_of(X)); jobs.append([f,f'{DIR["tl"]}/4_{nm}.pdf',f'SABAQTAS Тіл · Қазақ тілі · 5-сынып · {nm.replace("_"," ")}'])
 subprocess.run(['node',TMP+'/r.js',json.dumps(jobs)],check=True)

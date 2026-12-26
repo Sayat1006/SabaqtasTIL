@@ -51,17 +51,18 @@ table{width:calc(100% - 2px);border-collapse:collapse;table-layout:fixed;margin:
 .d{display:flex;gap:10px;background:var(--s);border-radius:7px;padding:4px 9px;font-size:8.8pt;margin-top:7px}.d span{flex:1}.d span:before{content:"☐ "}.ev{display:flex;gap:8px;align-items:center;margin:4px 0}.bx{width:21px;height:19px;border:1.3px solid #6b7686;border-radius:4px;flex:none}
 .tx{border-left:4px solid var(--m);background:#f7f9fc;padding:6px 11px;border-radius:0 8px 8px 0;margin:4px 0}.tx em{display:block;font-size:8.6pt;color:#5a6475;text-align:right}.row{display:flex;gap:12px}.row>div{flex:1}.row img{width:52mm;height:33mm;object-fit:cover;border-radius:8px}
 .k{font-size:10pt}.k h1{font-size:15pt;margin:2px 0 6px}.k h3{margin:8px 0 2px;font-size:11pt}.k ul{margin:0;padding-left:16px}.k td{vertical-align:top}.k th:nth-child(2){background:#1f5fa8;color:#fff}.k th:nth-child(3){background:#0f6b5c;color:#fff}'''
-def page(k,img):
-    B=AD if k=='ad' else TL(img); tot=sum(B['pts']); out=''
+def page(k,img): return page_of(AD if k=='ad' else TL(img))
+def page_of(B):
+    tot=sum(B['pts']); out=''; N=len(B['pts']); nm=B.get('nm','БЖБ №1'); tj=nm[0]=='Т'; ttl=B.get('ttl') or f'«{B["sec"]}» бөлімі бойынша жиынтық бағалау ({nm})'; lo,mi=int(tot*.39),int(tot*.84)
     for i,V in enumerate(B['V']):
         m,s=C[i]
-        out+=f'<div class="v" style="--m:{m};--s:{s}"><div class="hd"><div><small>5-сынып · {B["subj"]} · {B["time"]} минут · {tot} балл</small><h1>«{B["sec"]}» бөлімі бойынша жиынтық бағалау (БЖБ №1)</h1>{B["sub"]}</div><div class="no">{i+1}<span>нұсқа</span></div></div><div class="who">{F("Аты-жөні:")}{F("Сыныбы:")}{F("Күні:")}</div>'
-        out+='<table class="sc"><tr><th style="width:24%">Мұғалім толтырады</th>'+''.join(f'<th>№{j+1}</th>' for j in range(5))+'<th>Барлығы</th></tr><tr><td>Балл</td>'+''.join(f'<td>&nbsp;&nbsp;&nbsp;/ {p}</td>' for p in B['pts'])+f'<td>&nbsp;&nbsp;&nbsp;/ {tot}</td></tr></table>'
+        out+=f'<div class="v" style="--m:{m};--s:{s}"><div class="hd"><div><small>5-сынып · {B["subj"]} · {B["time"]} минут · {tot} балл</small><h1>{ttl}</h1>{B["sub"]}</div><div class="no">{i+1}<span>нұсқа</span></div></div><div class="who">{F("Аты-жөні:")}{F("Сыныбы:")}{F("Күні:")}</div>'
+        out+='<table class="sc"><tr><th style="width:24%">Мұғалім толтырады</th>'+''.join(f'<th>№{j+1}</th>' for j in range(N))+'<th>Барлығы</th></tr><tr><td>Балл</td>'+''.join(f'<td>&nbsp;&nbsp;&nbsp;/ {p}</td>' for p in B['pts'])+f'<td>&nbsp;&nbsp;&nbsp;/ {tot}</td></tr></table>'
         for j,(h,b,d) in enumerate(V):
             assert len(d)==B['pts'][j]
             out+=f'<section class="t"><h2><b>{j+1}</b>{h}<span><i></i>/ {B["pts"][j]} балл</span></h2>{b}<div class="d">'+''.join(f'<span>{x} – <b>1 балл</b></span>' for x in d)+'</div></section>'
         out+='</div>'
-    out+=f'<div class="k" style="--m:#1f5fa8;--s:#eef1f6"><small>Мұғалімге арналған · 5-сынып · {B["subj"]} · 1-тоқсан, {B["lesson"]} · {B["time"]} минут</small><h1>БЖБ №1: «{B["sec"]}» – көмек парағы</h1><h3>Тексерілетін оқу мақсаттары</h3><ul>'+''.join(f'<li>{g}</li>' for g in B['goals'])+'</ul>'
+    out+=f'<div class="k" style="--m:#1f5fa8;--s:#eef1f6"><small>Мұғалімге арналған · 5-сынып · {B["subj"]} · {B.get("term",1)}-тоқсан, {B["lesson"]} · {B["time"]} минут</small><h1>{nm}: «{B["sec"]}» – көмек парағы</h1><h3>Тексерілетін оқу мақсаттары</h3><ul>'+''.join(f'<li>{g}</li>' for g in B['goals'])+'</ul>'
     out+='<table><colgroup><col style="width:13%"><col><col></colgroup><tr><th>Тапсырма</th><th>1-нұсқа</th><th>2-нұсқа</th></tr>'+''.join(f'<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>' for a,b,c in B['key'])+'</table>'
-    out+=f'<h3>Балл қою</h3><ul><li>Балл оқушы парағындағы дескрипторлар бойынша қойылады: әр дескриптор – 1 балл. Мағынасы дұрыс басқа жауап та қабылданады.</li><li>Барлығы: {" + ".join(map(str,B["pts"]))} = <b>{tot} балл</b>. Деңгейлер: 0–5 – төмен, 6–11 – орта, 12–14 – жоғары.</li></ul><h3>Жиі кетуі мүмкін қателер</h3><ul>'+''.join(f'<li>{x}</li>' for x in B['err'])+'</ul></div>'
+    out+=f'<h3>Балл қою</h3><ul><li>Балл оқушы парағындағы дескрипторлар бойынша қойылады: әр дескриптор – 1 балл. Мағынасы дұрыс басқа жауап та қабылданады.</li><li>Барлығы: {" + ".join(map(str,B["pts"]))} = <b>{tot} балл</b>. Деңгейлер: 0–{lo} – төмен, {lo+1}–{mi} – орта, {mi+1}–{tot} – жоғары.</li></ul><h3>Жиі кетуі мүмкін қателер</h3><ul>'+''.join(f'<li>{x}</li>' for x in B['err'])+'</ul></div>'
     return f'<!doctype html><html lang="kk"><meta charset="utf-8"><style>{CSS}</style><body>{out}</body></html>'
