@@ -7,7 +7,8 @@ import Art from './Art';
 const In = ({ on, children, className = '', style }: { on: boolean; children: ReactNode; className?: string; style?: CSSProperties }) =>
   <div className={`dk-step${on ? ' dk-in' : ''} ${className}`} style={style}>{children}</div>;
 
-const A = ({ id, className }: { id?: string; className?: string }) => (id ? <Art id={id} className={className} /> : null);
+/** fit: суретте жазу бар, шеті қиылмай, 16:10 толық көрінеді */
+const A = ({ id, className, fit }: { id?: string; className?: string; fit?: 1 }) => (id ? <Art id={id} className={`${className ?? ''}${fit ? ' x-fit' : ''}`} /> : null);
 
 /** **қалың** белгісі */
 function T({ t }: { t: string }) {
@@ -25,7 +26,7 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
       case 'cover':
         return (
           <div className="x-cover">
-            <A id={s.art} className="x-bleed" />
+            <A id={s.art} fit={s.fit} className="x-bleed" />
             <div className="x-cover__veil" />
             <div className="x-cover__txt">
               <div className="x-kicker">{s.kicker}</div>
@@ -79,7 +80,7 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
       case 'idea':
         return (
           <div className={`x-idea${s.flip ? ' x-idea--flip' : ''}`}>
-            <div className="x-idea__art"><A id={s.art} /></div>
+            <div className="x-idea__art"><A id={s.art} fit={s.fit} /></div>
             <div className="x-idea__txt">
               {s.kicker && <div className="x-kicker">{s.kicker}</div>}
               <h2 className="x-h2" style={{ fontSize: fitWord(s.title, 600, 84) }}>{s.title}</h2>
@@ -109,7 +110,7 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
       case 'quote':
         return (
           <div className="x-cover x-qt">
-            <A id={s.art} className="x-bleed" />
+            <A id={s.art} fit={s.fit} className="x-bleed" />
             <div className="x-cover__txt"><blockquote>«{s.text}»</blockquote><cite>{s.by}</cite></div>
           </div>
         );
@@ -151,7 +152,7 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
               {s.q.includes('\n') && <p className="x-job__more">{s.q.split('\n').slice(1).join('\n')}</p>}
               <In on={step > 0} className="x-ans x-ans--job"><small>Жауабы</small><T t={s.answer} /></In>
             </div>
-            {s.art && <div className="x-job__art"><A id={s.art} /></div>}
+            {s.art && <div className="x-job__art"><A id={s.art} fit={s.fit} /></div>}
           </div>
         );
       }
@@ -183,7 +184,7 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
       case 'bye':
         return (
           <div className="x-cover x-bye">
-            <A id={s.art} className="x-bleed" />
+            <A id={s.art} fit={s.fit} className="x-bleed" />
             <div className="x-cover__veil" />
             <div className="x-cover__txt">
               <h1 className="x-h1">{s.title}</h1>

@@ -3,7 +3,7 @@
 
 export interface Quote { text: string; /** авторы мен дереккөзі: міндетті */ by: string }
 /** Мұғалімге арналған жазба: экранда емес, жазбада */
-interface N { notes?: string; tag?: string }
+interface N { notes?: string; tag?: string; /** суретте жазу бар: қиылмай, толық көрінеді */ fit?: 1 }
 
 export type Slide =
   | (N & { t: 'cover'; kicker: string; title: string; art: string; sub?: string })

@@ -10,9 +10,20 @@ import tempfile,glob as _g
 P3.ART=tempfile.mkdtemp()  # слайдқа JPEG көшірме: файл жеңіл болады (атауы .png, pptx түрін мазмұнынан таниды)
 from PIL import Image as _I
 for _f in _g.glob(H+'/art/*.png'): _i=_I.open(_f).convert('RGB'); _i.thumbnail((1280,1280)); _i.save(P3.ART+'/'+os.path.basename(_f),'JPEG',quality=84)
+# ART2: толық суреті әлі жоқ сахнаға уақытша (сынақ) сурет алынатын қалта
+_A2=os.environ.get('ART2')
+if _A2:
+    for _f in _g.glob(_A2+'/*.png'):
+        if not os.path.exists(H+'/art/'+os.path.basename(_f)): _i=_I.open(_f).convert('RGB'); _i.save(P3.ART+'/'+os.path.basename(_f),'JPEG',quality=84)
+OUT=os.environ.get('OUTD',OUT)
 DIR={'ad':OUT+'/5-qazaq-adebieti','tl':OUT+'/5-qazaq-tili'}
 TMP=os.environ.get('TMPD','/tmp/ulgi'); os.makedirs(TMP,exist_ok=True)
 
+_art=P3.art
+def fart(pg,a,x,y,w,h,**k):  # жазуы бар сурет: 16:10 толық, ортасына
+    if a in dars.FIT and not k.get('meet') and w/h<1.45: h2=w/1.6; y+=(h-h2)/2; h=h2
+    return _art(pg,a,x,y,w,h,**k)
+P3.art=fart
 def s_table(pg,s,D):
     P3.h2(pg,128,80,1664,100,s['title'],72)
     n=len(s['rows']); y0=220; hh=80; rh=min(190,(980-y0-hh-14*n)/n); xs=[128]; W=1664
@@ -32,8 +43,8 @@ def s_quote(pg,s,D):
 def s_job(pg,s,D):  # көп жолды тапсырма
     lv,col=P3.LV[s['level']]; has='art' in s; tw=1000 if has else 1664
     P3.pill(pg,128,90,f"{s['level']}   {lv}",col,size=34)
-    L=s['q'].split('\n'); pg.text(128,190,tw,150,L[0],54 if len(L)>1 else 56,bold=True)
-    if L[1:]: pg.text(128,350,tw,400,'\n'.join(L[1:]),44 if len(L)>2 else 54,spacing=1.25)
+    L=s['q'].split('\n'); k=150 if len(L[0])*28<tw*1.75 else 225; pg.text(128,190,tw,k if L[1:] else 560,L[0],54 if len(L)>1 else 56,bold=True)
+    if L[1:]: pg.text(128,200+k,tw,570-k,'\n'.join(L[1:]),44 if len(L)>2 else 54,spacing=1.25)
     if has: P3.art(pg,s['art'],1192,48,680,984)
     c=pg.rect(128,790,tw,220,P3.C['card'],r=32); a=pg.text(168,806,tw-80,36,'ЖАУАБЫ',24,bold=True,color=P3.OK)
     b=pg.text(168,848,tw-80,150,s['answer'],34 if len(s['answer'])<140 else 30); pg.click(c,a,b)
@@ -52,7 +63,7 @@ def pptx(m,out):
 # ── жұмыс парағы ──
 sys.path.insert(0,FZ+'/tools/ws'); import build_ws as W
 def img(a,w=520):
-    im=Image.open(f'{H}/art/{a}.png').convert('RGB'); im.thumbnail((w,w)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
+    im=Image.open(f'{H}/art/{a}.png' if os.path.exists(f'{H}/art/{a}.png') or not _A2 else f'{_A2}/{a}.png').convert('RGB'); im.thumbnail((w,w)); b=io.BytesIO(); im.save(b,'JPEG',quality=80); return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
 e=html.escape; ln=W.lines
 def tb(head,rows,ws=None,h=9):
     c=''.join(f'<col style="width:{w}%">' for w in ws) if ws else ''
@@ -88,7 +99,7 @@ def ws(m,k):
     f'<header class="hd"><div class="num">{m.N}</div><div><small>ЖҰМЫС ПАРАҒЫ · 5-СЫНЫП · {m.SUBJ.upper()}</small><h1>{m.TOPIC}</h1></div></header>'
     '<div class="who"><span>Аты-жөні: <i class="w"></i></span><span>Сынып: <i></i></span><span>Күні: <i></i></span></div>'+''.join(p)
     +'<section class="refl"><h3>Рефлексия</h3><div class="ri">'+''.join(f'<div class="r1">{W.icon(i)}<span>{t}</span><i></i></div>' for i,t in (('face-g','Түсіндім'),('face-y','Сұрағым бар'),('face-r','Көмек керек')))+'</div></section>'
-    +f'<p class="src">Мәтін: {e(m.OQ)}.</p><section class="key"><h2>Мұғалімге: жауаптар</h2><p class="kt">{m.TOPIC}</p>'+''.join(f'<p><b>{a}:</b> {e(b)}</p>' for a,b in ans)+'</section></body></html>')
+    +f'<section class="key"><h2>Мұғалімге: жауаптар</h2><p class="kt">{m.TOPIC}. Оқулық: {e(m.OQ)}.</p>'+''.join(f'<p><b>{a}:</b> {e(b)}</p>' for a,b in ans)+'</section></body></html>')
 
 JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();for(let i=0;i<j.length;i+=6)await Promise.all(j.slice(i,i+6).map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`});await g.close()}));await b.close()})()"""
 jobs=[]

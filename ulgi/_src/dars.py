@@ -91,7 +91,7 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
     S.append(dict({'t':'bye','title':'Сау болыңдар!','art':art},**({'quote':{'text':by[0],'by':by[1]}} if by else {})))
     ST.append({'name':'Бекіту, рефлексия' if quiz else 'Рефлексия','time':t[3]+' мин','slides':f'Слайд {c}–{len(S)}','teacher':te,'student':(['Тестке жауап береді.'] if quiz else [])+['Рефлексия айтады.'],'assess':(['Тест – **2 балл**'] if quiz else [])+['Өзін-өзі бағалау'],'res':[f'Слайд {c}–{len(S)}']+(['Жұмыс парағы, тест'] if quiz else [])})
     ks=[(f'{i+1}'+(f' ({l})' if l and l!='Тест' else ' (Тест)' if l else ''),v) for i,(l,v) in enumerate(key)]
-    m.SLIDES=S; m.KM={'grade':5,'n':n,'bolim':m.BOLIM,'topic':m.TOPIC,'goals':['**'+re.sub(r'^([\d.]+)\s*',r'\1** – ',g)+(';' if i<len(G)-1 else '.') for i,g in enumerate(G)] or ['Тоқсан мақсаттарын қорытындылау.'],'aims':[x.rstrip('.')+(';' if i<len(aims)-1 else '.') for i,x in enumerate(third(aims))],'value':value,'stages':ST,'key':{'left':[f'**{a_}:** {{{{{v}}}}}' for a_,v in ks]},'rubric':rub}
+    [x.update(fit=1) for x in S if x.get('art') in FIT and x['t']!='ask']; m.SLIDES=S; m.KM={'grade':5,'n':n,'bolim':m.BOLIM,'topic':m.TOPIC,'goals':['**'+re.sub(r'^([\d.]+)\s*',r'\1** – ',g)+(';' if i<len(G)-1 else '.') for i,g in enumerate(G)] or ['Тоқсан мақсаттарын қорытындылау.'],'aims':[x.rstrip('.')+(';' if i<len(aims)-1 else '.') for i,x in enumerate(third(aims))],'value':value,'stages':ST,'key':{'left':[f'**{a_}:** {{{{{v}}}}}' for a_,v in ks]},'rubric':rub}
     if tz: m.NOWS=True
     def WS(h):
         out=[]
@@ -107,6 +107,8 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
 def third(a):  # «анықтаймын» → «анықтайды»: ҚМЖ үшін
     f=lambda x: re.sub(r'(а|е|й)мын\b|(а|е|й)мін\b',lambda z:(z[1] or z[2])+('ды' if z[1] else 'ді'),x)
     return [f(x[0].lower()+x[1:]) for x in a]
+# жазуы бар суреттер: слайдта қиылмай, толық көрінеді
+FIT=set('s1_bye s1_greet s1_babies s1_link s1_listen s1_lost s2_ad s2_show s4_poster s5_blocks s5_letter s5_plan s7_colors s9_numbers s9_planets sa_quote sa_post sa_museum sa_letter sa_map tl_cover tl_chat'.split())
 def ALL():
     import importlib,glob
     o=[]

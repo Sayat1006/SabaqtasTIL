@@ -20,7 +20,7 @@ def main():
                 key = f"{v}:{l['n']}"; files = {}
                 for kind in KN:
                     f = glob.glob(f"{M}/{v}/{kind}_{l['n']:03d}.*")
-                    if f: files[kind] = {'path': f"{v}/{os.path.basename(f[0])}", 'name': f"{KN[kind]}_{NAME[subj]}_{grade}-сынып_{l['n']:02d}_{re.sub(r'[^\w–-]+', '_', l['topic'])[:60].strip('_')}{os.path.splitext(f[0])[1]}"}
+                    if f: files[kind] = {'path': f"{v}/{os.path.basename(f[0])}", 'name': f"{'ТЖБ' if kind == 'sa' and 'ТЖБ' in l['topic'] else KN[kind]}_{NAME[subj]}_{grade}-сынып_{l['n']:02d}_{re.sub(r'[^\w–-]+', '_', l['topic'])[:60].strip('_')}{os.path.splitext(f[0])[1]}"}
                 if files: man[key] = {'date': date, **files}
                 sa = bool(re.search('БЖБ|ТЖБ', l['topic']))
                 out.append({'v': v, 'grade': int(grade), 'n': l['n'], 'disp': str(l['n']), 'term': term, 'topic': l['topic'], 'bolim': l['bolim'], 'goals': l['goals'], 'date': date,
