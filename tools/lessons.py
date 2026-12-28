@@ -14,7 +14,13 @@ def sub_of(v, n, topic):
     c = json.load(open(p, encoding='utf8'))['slides'][0]; t, s = c.get('title', ''), c.get('sub', '')
     m = re.match(r'\d+-сабақ: (.+)', s)
     s = m[1] if m else t if t[:1].islower() else '' if re.match(r'\d+-сабақ', s) else s
+    s = re.sub(r'\.? ?(БЖБ|ТЖБ) №\d+$', '', s)
     return '' if s.strip('«» ') in topic else s[:1].upper() + s[1:]
+def topic_of(v, l):
+    """Тақырыбы: сабақтың өзінен (автордың аты оқулықтағыдай, тыныс белгісі түзетілген); жиынтық жұмыстың нөмірі сәйкес келмесе, ҚТЖ-дағысы қалады."""
+    p = f"{M}/decks/{v}-{l['n']}.json"; ex = lambda t: re.findall(r'(?:БЖБ|ТЖБ) ?№ ?\d+', t)
+    t = json.load(open(p, encoding='utf8'))['topic'] if v.startswith('adebiet') and os.path.exists(p) else l['topic']
+    return t if ex(t) == ex(l['topic']) else l['topic']
 def main():
     kt = json.load(open(f'{M}/ktzh.json', encoding='utf8')); out = []; man = {}
     for v, ls in kt.items():
@@ -22,6 +28,7 @@ def main():
         for term, (mon, wk) in WEEKS.items():
             rows = [l for l in ls if l['term'] == term]; per = len(DAYS[subj]); m0 = D.date.fromisoformat(mon)
             for i, l in enumerate(rows):
+                l = {**l, 'topic': topic_of(v, l)}
                 # сабақ апталарға бірқалыпты бөлінеді; аптасына сағаттан асса, соңғы күнге түседі
                 w = min(i // per, wk - 1); k = min(i - w * per, per - 1)
                 date = (m0 + D.timedelta(days=7 * w + DAYS[subj][k])).isoformat()

@@ -50,7 +50,7 @@ function Year({ full, of, data }: { full: string[]; of: (v: string) => Lesson[];
     <section className="container tl-year" aria-labelledby="tl-year">
       <h2 className="t-title" id="tl-year">Бүкіл оқу жылы дайын</h2>
       <p className="t-sub">{courseName(v)}: {ls.length} сабақ, әрқайсысының өз ҚМЖ-сы мен слайды бар.</p>
-      {full.length > 1 && <div className="tl-kit__tabs tl-year__subj" role="group" aria-label="Пән">{full.map((x) => <button key={x} type="button" aria-pressed={x === v} onClick={() => setV(x)}>{courseName(x)}</button>)}</div>}
+      {full.length > 1 && <div className="tl-kit__tabs tl-year__subj" role="group" aria-label="Пән">{full.map((x) => <button key={x} type="button" aria-pressed={x === v} onClick={() => setV(x)}>{SUBJECT[COURSES.find((c) => c.id === x)!.subj].name}</button>)}</div>}
       <div className="tl-kit__tabs" role="group" aria-label="Тоқсан">{terms.map((t) => <button key={t} type="button" aria-pressed={t === term} onClick={() => setTerm(t)}>{t}-тоқсан</button>)}</div>
       <div className={`tl-year__grid tl-year__grid--${sects.length}`} key={v + term}>
         {sects.map(({ title, text, s }) => { const p = s.find((l) => pics[l.n]); return (

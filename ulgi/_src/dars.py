@@ -11,7 +11,7 @@ CR={'til':dict(KT=KT,SUBJ=SUBJ,COLOR=COLOR,OQ=OQ,pre='til',ex='',k='Тілдік
     'ad':dict(KT={x['n']:x for x in _K['adebiet-5']},SUBJ='Қазақ әдебиеті',COLOR=('#8E3BB8','#F3E8FA'),OQ='Керімбекова Б., Қуанышбаева Ә. Қазақ әдебиеті, 5-сынып. Алматы: Мектеп, 2017',pre='ade',ex='a',k='Әдебиет теориясы')}
 for _c in CR.values(): _c['B0']=list(dict.fromkeys(x['bolim'] for x in _c['KT'].values()))
 # ҚТЖ-дағы есімдер мен атаулар оқулықтағы жазылуына келтіріледі, мақсаттардың тек пішімі түзетіледі
-def norm(t): return t.replace('Қабанбаев','Қабанбай').replace('Нұрмағанбетов','Нұрмағамбетов').replace('«Менің атым Қожа»','«Менің атым – Қожа»').replace('етсең табылады»','етсең табылады?»').replace('қайда?».','қайда?».')
+def norm(t): return t.replace('Қабанбаев','Қабанбай').replace('Нұрмағанбетов','Нұрмағамбетов').replace('«Менің атым Қожа»','«Менің атым – Қожа»').replace('етсең табылады»','етсең табылады?»').replace('Қожа» Өзім','Қожа». Өзім').replace('бала» Алданған','бала». Алданған')
 # сөйлем ортасында да бас әріппен жазылатын сөздер (жалқы есім, қысқарған сөз)
 PROPER=re.compile(r'(Абай|Антон|Асан|Атымтай|Ахмет|Ая|Ақтан|Бауыржан|Бердібек|Джек|Дулат|Кендебай|Көбікті|Қарлыға|Манап|Мұхтар|Ривера|Сейітқұл|Сержан|Тайбурыл|Ыбырай|Қазақстан|Қали|Қожа|Құртқа|Қобыланды|ТЖБ|БЖБ|ҚМЖ|QR)')
 low=lambda t: t if PROPER.match(t) else t[0].lower()+t[1:]
@@ -35,7 +35,7 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
     else: ttl=m.TOPIC; sub2=f'{n}-сабақ: {sub}'
     tz=str(bz or '').startswith('t'); BN=('ТЖБ' if tz else 'БЖБ')+f" №{str(bz).lstrip('t')}"
     if tz: m.TOPIC=ttl=BN; sub2=f'{n}-сабақ: {sub}'
-    elif bz: m.TOPIC+=f'. {BN}'; sub2+=f'. {BN}'
+    elif bz: m.TOPIC=m.TOPIC.rstrip('. ')+f'. {BN}'; sub2+=f'. {BN}'
     if ttl0: ttl=ttl0
     pool=[art,*arts] or [art]; it=iter(range(10**6)); nxt=lambda x=None: x or pool[next(it)%len(pool)]
     G=[re.sub(r'<.*?>','',g).rsplit(' (№',1)[0] for g in __import__('tjb').X[cr['ex']+bz]['goals']] if tz else [goal(g) for g in k['goals']] if c=='ad' else k['goals']; S=[]; W=[]; key=[]; rub=[]; fl=[False]
