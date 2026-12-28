@@ -381,7 +381,7 @@
 .tl-year article { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .tl-year article img { display: block; width: 100%; height: auto; margin-bottom: 8px; border-radius: var(--r-l); outline: 1px solid var(--line); outline-offset: -1px; }
 .tl-year small { color: var(--fg-2); font-size: 15px; } .tl-year h3 { font-size: 20px; line-height: 1.25; text-wrap: balance; } .tl-year article p { margin: 0; color: var(--fg-2); font-size: 16px; line-height: 1.5; }
-.tl-exam { display: flex; align-items: center; gap: var(--s-5); width: 100%; height: 148px; margin-top: var(--s-3); padding: 0 var(--s-6); overflow: hidden; border-radius: var(--r-xl); background: var(--bg-2); text-align: left; }
+.tl-exam { display: flex; align-items: center; gap: var(--s-5); width: 100%; height: 148px; margin-top: var(--s-3); padding: 0 var(--s-6); overflow: clip; border-radius: var(--r-xl); background: var(--bg-2); text-align: left; }
 .tl-exam img { align-self: flex-start; flex: none; width: 176px; height: auto; margin-top: 22px; border-radius: 6px 6px 0 0; background: #fff; box-shadow: var(--shadow-2); }
 .tl-exam p { margin: 6px 0 0; color: var(--fg-2); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
 /* тақта, пульт, оқушының телефоны: сайттан түсірілген нақты экрандар */
