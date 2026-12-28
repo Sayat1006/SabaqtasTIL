@@ -12,6 +12,9 @@ CR={'til':dict(KT=KT,SUBJ=SUBJ,COLOR=COLOR,OQ=OQ,pre='til',ex='',k='Тілдік
 for _c in CR.values(): _c['B0']=list(dict.fromkeys(x['bolim'] for x in _c['KT'].values()))
 # ҚТЖ-дағы есімдер мен атаулар оқулықтағы жазылуына келтіріледі, мақсаттардың тек пішімі түзетіледі
 def norm(t): return t.replace('Қабанбаев','Қабанбай').replace('Нұрмағанбетов','Нұрмағамбетов').replace('«Менің атым Қожа»','«Менің атым – Қожа»').replace('етсең табылады»','етсең табылады?»').replace('қайда?».','қайда?».')
+# сөйлем ортасында да бас әріппен жазылатын сөздер (жалқы есім, қысқарған сөз)
+PROPER=re.compile(r'(Абай|Антон|Асан|Атымтай|Ахмет|Ая|Ақтан|Бауыржан|Бердібек|Джек|Дулат|Кендебай|Көбікті|Қарлыға|Манап|Мұхтар|Ривера|Сейітқұл|Сержан|Тайбурыл|Ыбырай|Қазақстан|Қали|Қожа|Құртқа|Қобыланды|ТЖБ|БЖБ|ҚМЖ|QR)')
+low=lambda t: t if PROPER.match(t) else t[0].lower()+t[1:]
 def goal(g):
     m_=re.match(r'\s*([\d.]*\d)[\s.–-]*(.+?)[\s.]*$',g); t=m_[2].replace('талдапп','талдап').replace('іс- әрекеті','іс-әрекеті'); return m_[1]+' '+t[0].lower()+t[1:]
 e=html.escape; LET='ABCD'
@@ -61,8 +64,8 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
                 S.append({'t':'table','title':tt,'head':b['head'],'w':b['w'],'hide':b['hide'],'rows':b['rows'],'notes':' '.join(x for x in(b['q'],b['note'],'Жауабын оқушылар айтқан соң ашыңыз.') if x)})
                 ww=[int(5030*x/sum(b['w'])) for x in b['w']]
                 te+=[f"**{tt} (сл. {c}).** {b['q'] or 'Жауабы талқылаудан кейін ашылады.'} //[{LV.get(l,'талдау')}]//"+(' '+b['note'] if b['note'] else ''),{'table':{'head':b['head'],'w':ww,'rows':[['{{'+x+'}}' if j in b['hide'] else x for j,x in enumerate(r)] for r in b['rows']]}}]
-                asz.append(f"{l or 'Кесте'} – **2 балл**"); rub.append([(f"{l}: {b['title'][0].lower()+b['title'][1:]}" if l else b['title']).rstrip('?')+('?' if b['title'][-1]=='?' else ''),2]); stu.append(f"{l+'-ны' if l else 'Кестені'} {'жұппен' if l in('','A') else 'жеке'} орындайды.")
-                W.append(((l+' деңгейі: ' if l else '')+(b['title'] if not l else b['title'][0].lower()+b['title'][1:]),LVN.get(l,'Талдау'),lambda h,b=b: (f'<p class="q">{e(b["q"])}</p>' if b['q'] else '')+h.tb(b['head'],[['' if j in b['hide'] else e(x) for j,x in enumerate(r)] for r in b['rows']],[100*x/sum(b['w']) for x in b['w']],9 if max(len(x) for r in b['rows'] for j,x in enumerate(r) if j in b['hide'])<45 else 13),l))
+                asz.append(f"{l or 'Кесте'} – **2 балл**"); rub.append([(f"{l}: {low(b['title'])}" if l else b['title']).rstrip('?')+('?' if b['title'][-1]=='?' else ''),2]); stu.append(f"{l+'-ны' if l else 'Кестені'} {'жұппен' if l in('','A') else 'жеке'} орындайды.")
+                W.append(((l+' деңгейі: ' if l else '')+(b['title'] if not l else low(b['title'])),LVN.get(l,'Талдау'),lambda h,b=b: (f'<p class="q">{e(b["q"])}</p>' if b['q'] else '')+h.tb(b['head'],[['' if j in b['hide'] else e(x) for j,x in enumerate(r)] for r in b['rows']],[100*x/sum(b['w']) for x in b['w']],9 if max(len(x) for r in b['rows'] for j,x in enumerate(r) if j in b['hide'])<45 else 13),l))
                 key.append((l,'; '.join(f"{r[0] if 0 not in b['hide'] else i+1}: {', '.join(r[j] for j in b['hide'])}" for i,r in enumerate(b['rows']))))
             elif t=='J':
                 l=b['lv']; s={'t':'job','level':l,'q':b['q'],'answer':b['ans']}; 
@@ -116,8 +119,11 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
         n=list(n_)+(['Мұғалім оқитын мәтінді өзіміз жаздық, оқулықтан алынбаған.'] if any(b['b']=='Y' for b in B1+B2) else [])+['Мысал сөйлемдердің дереккөзі көрсетілмесе, оларды өзіміз құрадық.','Құндылық атауын мектептің биылғы жоспарымен салыстырыңыз.','Суреттерді өзіміз салдық.'])
     return m
 def third(a):  # «анықтаймын» → «анықтайды»: ҚМЖ үшін
-    f=lambda x: re.sub(r'(а|е|й)мын\b|(а|е|й)мін\b',lambda z:(z[1] or z[2])+('ды' if z[1] else 'ді'),x)
-    return [f(x[0].lower()+x[1:]) for x in a]
+    P3=dict(білімімді='білімін',жұмысымды='жұмысын',ойымды='ойын',пікірімді='пікірін',пікіріммен='пікірімен',әсерімді='әсерін',қатемді='қатесін',қатеммен='қатесімен',сезімімді='сезімін',болжамымды='болжамын',болжамым='болжамы',жазғанымды='жазғанын',үйренгенімді='үйренгенін',салыстыруымды='салыстыруын',өміріммен='өмірімен',тәжірибеммен='тәжірибесімен',сәтіммен='сәтімен',өлкеме='өлкесіне',сыныптасымның='сыныптасының',жерімді='жерін',сөзіммен='сөзімен',досыма='досына',өзім='өзі')
+    def f(x):
+        x=re.sub(r'(а|е|й|и|я)мын\b|(а|е|й|и)мін\b',lambda z:(z[1] or z[2])+('ды' if z[1] else 'ді'),x)
+        return re.sub(r'\w+',lambda z:P3.get(z[0].lower(),z[0]),x)
+    return [f(low(x)) for x in a]
 # жазуы бар суреттер: слайдта қиылмай, толық көрінеді
 FIT=set('s1_bye s1_greet s1_babies s1_link s1_listen s1_lost s2_ad s2_show s4_poster s5_blocks s5_letter s5_plan s7_colors s9_numbers s9_planets sa_quote sa_post sa_museum sa_letter sa_map tl_cover tl_chat'.split())
 def ALL(pat='til'):
