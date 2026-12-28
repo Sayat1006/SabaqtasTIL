@@ -31,27 +31,37 @@ function stateOf(ls: Lesson[]) {
   return ready === ls.length ? { full: true, text: `Бүкіл жылы дайын: ${ready} сабақ, ${bjb} БЖБ, ${tjb} ТЖБ.` } : { full: false, text: `Әзірге ${ready} сабақ дайын, жылдық жоспарда ${ls.length}. Қалғаны ретімен қосылады.` };
 }
 
-/** Толық біткен курстың жылы: тоқсан → бөлімдер (слайдымен) → тақырыптар */
-function Year({ v, ls, pics }: { v: string; ls: Lesson[]; pics: Record<string, string> }) {
+type Pics = Record<string, string>;
+type Group = [from: number, to: number, title: string, text: string];
+type YearData = { groups?: Record<string, Group[]> } & { [v: string]: Pics };
+const topics = (s: Lesson[]) => [...new Set(s.map((l) => l.topic.replace(/\.? ?(БЖБ|ТЖБ) №\d+/, '').trim()).filter((t) => t && !/^Нәтиже сабақ/.test(t)))].join(' · ');
+
+/** Толық біткен курстардың жылы: пән → тоқсан → бөлімдер не шығармалар (слайдымен) */
+function Year({ full, of, data }: { full: string[]; of: (v: string) => Lesson[]; data: YearData }) {
+  const [pick, setV] = useState(full[0]);
+  const v = full.includes(pick) ? pick : full[0], ls = of(v), pics = data[v], groups = data.groups?.[v];
   const terms = [...new Set(ls.map((l) => l.term))];
   const [term, setTerm] = useState(terms[0]);
-  const rows = ls.filter((l) => l.term === term), sects = [...new Set(rows.map((l) => l.bolim))].map((b) => rows.filter((l) => l.bolim === b));
+  const rows = ls.filter((l) => l.term === term), sects = groups
+    ? groups.map(([a, b, title, text]) => ({ title, text, s: rows.filter((l) => l.n >= a && l.n <= b) })).filter((x) => x.s.length)
+    : [...new Set(rows.map((l) => l.bolim))].map((b) => { const s = rows.filter((l) => l.bolim === b); return { title: b, text: topics(s), s }; });
   const exams = rows.flatMap((l) => l.topic.match(/(БЖБ|ТЖБ) №\d+/) || []).filter((x) => x.length > 3);
   return (
     <section className="container tl-year" aria-labelledby="tl-year">
       <h2 className="t-title" id="tl-year">Бүкіл оқу жылы дайын</h2>
       <p className="t-sub">{courseName(v)}: {ls.length} сабақ, әрқайсысының өз ҚМЖ-сы мен слайды бар.</p>
+      {full.length > 1 && <div className="tl-kit__tabs tl-year__subj" role="group" aria-label="Пән">{full.map((x) => <button key={x} type="button" aria-pressed={x === v} onClick={() => setV(x)}>{courseName(x)}</button>)}</div>}
       <div className="tl-kit__tabs" role="group" aria-label="Тоқсан">{terms.map((t) => <button key={t} type="button" aria-pressed={t === term} onClick={() => setTerm(t)}>{t}-тоқсан</button>)}</div>
-      <div className={`tl-year__grid tl-year__grid--${sects.length}`} key={term}>
-        {sects.map((s) => { const p = s.find((l) => pics[l.n]); return (
+      <div className={`tl-year__grid tl-year__grid--${sects.length}`} key={v + term}>
+        {sects.map(({ title, text, s }) => { const p = s.find((l) => pics[l.n]); return (
           <article key={s[0].n}>
             {p && <img src={'/pv/' + pics[p.n]} width={1200} height={675} loading="lazy" alt={`${p.n}-сабақтың слайды: ${p.topic}`} />}
             <small>{s[0].n}–{s[s.length - 1].n}-сабақ</small>
-            <h3>{s[0].bolim}</h3>
-            <p>{[...new Set(s.map((l) => l.topic.replace(/\.? ?(БЖБ|ТЖБ) №\d+/, '').trim()).filter((t) => t && !/^Нәтиже сабақ/.test(t)))].join(' · ')}</p>
+            <h3>{title}</h3>
+            <p>{text}</p>
           </article>); })}
       </div>
-      {exams.length > 0 && <div className="tl-exam"><img src="/assets/live/bjb.webp" width={420} height={310} alt="" loading="lazy" /><div><h3>{exams.join(', ').replace(/ №/g, '\u00a0№')}</h3><p>Екі нұсқадан, балл қою кестесі мен жауап кілті бірге. Басып шығаруға дайын.</p></div></div>}
+      {exams.length > 0 && <div className="tl-exam"><img src={v.startsWith('til') ? '/assets/live/bjb.webp' : '/assets/live/bjb-ad.webp'} width={420} height={310} alt="" loading="lazy" /><div><h3>{exams.join(', ').replace(/ №/g, '\u00a0№')}</h3><p>Екі нұсқадан, балл қою кестесі мен жауап кілті бірге. Басып шығаруға дайын.</p></div></div>}
     </section>
   );
 }
@@ -72,7 +82,7 @@ export default function Landing() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [smp, setSmp] = useState<Smp[]>([]);
   const [cur, setCur] = useState(0);
-  const [year, setYear] = useState<Record<string, Record<string, string>>>({});
+  const [year, setYear] = useState<YearData>({});
   useEffect(() => {
     document.title = 'SABAQTAS Тіл';
     if (CONFIG.ready) publicReviews().then(setReviews).catch(() => {});
@@ -82,7 +92,7 @@ export default function Landing() {
   }, []);
   const s = smp[cur];
   const of = (v: string) => lessons.filter((l) => l.v === v);
-  const full = COURSES.find((c) => year[c.id] && of(c.id).length && stateOf(of(c.id)).full);
+  const full = COURSES.map((c) => c.id).filter((v) => year[v] && of(v).length && stateOf(of(v)).full);
   const priced = hasPrices(prices, 'month') || hasPrices(prices, 'year');
   const cta = <Link className="btn btn--lg btn--primary" to={session ? '/app' : '/app?signup'}>{session ? 'Кабинетке өту' : offer.cta}</Link>;
 
@@ -118,7 +128,7 @@ export default function Landing() {
           ))}
         </section>
 
-        {full && <Year v={full.id} ls={of(full.id)} pics={year[full.id]} />}
+        {full.length > 0 && <Year full={full} of={of} data={year} />}
 
         {s && (
           <section className="container tl-kit">

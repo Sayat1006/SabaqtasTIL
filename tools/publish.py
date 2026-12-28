@@ -9,8 +9,8 @@ import ad, tl, ad01, ad03, ad05, dars, tjb, lessons, showcase
 from concurrent.futures import ProcessPoolExecutor
 # курс, мазмұн модулі, қалтасы, сол сабақта өтетін жиынтық жұмыстың файлы (жоқ болса, None)
 TL, AD = '5-qazaq-tili', '5-qazaq-adebieti'
-SA = {9: '4_БЖБ_№1.pdf', **{num_: f"4_{x['nm'].replace(' ', '_')}.pdf" for x in tjb.X.values() if 'nm' in x for num_ in [int(x['lesson'].split('-')[0])]}}
-SETS = [('til-5', m, TL, SA.get(m.N)) for m in sorted([tl] + dars.ALL(), key=lambda m: m.N)] + [('adebiet-5', ad01, AD, None), ('adebiet-5', ad03, AD, None), ('adebiet-5', ad, AD, None), ('adebiet-5', ad05, AD, '4_БЖБ_№1.pdf')]
+SA, SAD = [{**f, **{int(x['lesson'].split('-')[0]): f"4_{x['nm'].replace(' ', '_')}.pdf" for q, x in tjb.X.items() if 'nm' in x and (q[0] == 'a') == a}} for a, f in ((False, {9: '4_БЖБ_№1.pdf'}), (True, {5: '4_БЖБ_№1.pdf'}))]
+SETS = [('til-5', m, TL, SA.get(m.N)) for m in sorted([tl] + dars.ALL(), key=lambda m: m.N)] + [('adebiet-5', m, AD, SAD.get(m.N)) for m in sorted([ad01, ad03, ad, ad05] + dars.ALL('ade'), key=lambda m: m.N)]
 SAMPLES = {'til-5': 2, 'adebiet-5': 4}  # тіркелусіз ашық үлгілер
 num = lambda s: [int(x) for x in re.findall(r'\d+', s)] or [0]
 plain = lambda s: re.sub(r'\{\{(.+?)\}\}', r'(\1)', re.sub(r'//(.+?)//', r'\1', s)).replace('**', '')
@@ -45,7 +45,7 @@ def main():
     every = [f for s in SRC.values() for f in s.values()]; office = [f for f in every if not f.endswith('.pdf')]; pdf = {f: f for f in every}
     for f in office: os.makedirs(tmp, exist_ok=True)
     # kmzh_002 атауы екі пәнде де бар, сондықтан топтар пән бойынша бөлінеді
-    groups = [(f'{v}{i}', g, tmp) for v in ('til-5', 'adebiet-5') for i in range(3 if v == 'til-5' else 1) for g in [[f for f in office if f'/{v}/' in f][i::3 if v == 'til-5' else 1]] if g]
+    groups = [(f'{v}{i}', g, tmp) for v in ('til-5', 'adebiet-5') for i in range(3) for g in [[f for f in office if f'/{v}/' in f][i::3]] if g]
     with ProcessPoolExecutor(4) as ex:
         list(ex.map(art, glob.glob(R + '/ulgi/_src/art/*.png')))
         for d in ex.map(convert, groups): pdf.update(d)

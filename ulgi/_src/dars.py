@@ -5,30 +5,38 @@ R=os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../.
 KT={x['n']:x for x in json.load(open(R+'/materials/ktzh.json',encoding='utf8'))['til-5']}
 SUBJ='Қазақ тілі'; COLOR=('#0E7C86','#E3F4F5'); OQ='Дәулетбекова Ж., Қосымова Г. Қазақ тілі, 5-сынып. Алматы: Атамұра, 2017'
 OWN='Мәтінді SABAQTAS Тіл осы сабақ үшін құрастырды'
-B0=[]
-for _x in KT.values():
-    if _x['bolim'] not in B0: B0.append(_x['bolim'])
+# пән баптаулары: til – Қазақ тілі, ad – Қазақ әдебиеті. ex – БЖБ/ТЖБ кілтінің алды (tjb.X: b2, t1 / ab2, at1)
+_K=json.load(open(R+'/materials/ktzh.json',encoding='utf8'))
+CR={'til':dict(KT=KT,SUBJ=SUBJ,COLOR=COLOR,OQ=OQ,pre='til',ex='',k='Тілдік бағдар'),
+    'ad':dict(KT={x['n']:x for x in _K['adebiet-5']},SUBJ='Қазақ әдебиеті',COLOR=('#8E3BB8','#F3E8FA'),OQ='Керімбекова Б., Қуанышбаева Ә. Қазақ әдебиеті, 5-сынып. Алматы: Мектеп, 2017',pre='ade',ex='a',k='Әдебиет теориясы')}
+for _c in CR.values(): _c['B0']=list(dict.fromkeys(x['bolim'] for x in _c['KT'].values()))
+# ҚТЖ-дағы есімдер мен атаулар оқулықтағы жазылуына келтіріледі, мақсаттардың тек пішімі түзетіледі
+def norm(t): return t.replace('Қабанбаев','Қабанбай').replace('Нұрмағанбетов','Нұрмағамбетов').replace('«Менің атым Қожа»','«Менің атым – Қожа»').replace('етсең табылады»','етсең табылады?»').replace('қайда?».','қайда?».')
+def goal(g):
+    m_=re.match(r'\s*([\d.]*\d)[\s.–-]*(.+?)[\s.]*$',g); t=m_[2].replace('талдапп','талдап').replace('іс- әрекеті','іс-әрекеті'); return m_[1]+' '+t[0].lower()+t[1:]
 e=html.escape; LET='ABCD'
 # ── блоктар ──
-def I(title,items,art=None,k='Тілдік бағдар',note='',text=None): return dict(b='I',title=title,items=items,art=art,k=k,note=note,text=text)
+def I(title,items,art=None,k=None,note='',text=None): return dict(b='I',title=title,items=items,art=art,k=k,note=note,text=text)
 def O(p,title,steps,ans='',art=None,note='',k='Мәтінмен жұмыс'): return dict(b='O',p=p,title=title,items=steps,ans=ans,art=art,note=note,k=f'{k} · {p}-бет')   # оқулықпен жұмыс
 def Y(title,text,qa,art=None): return dict(b='Y',title=title,text=text,qa=qa,art=art)   # мұғалім дауыстап оқитын өз мәтініміз
 def T(title,head,rows,hide=(1,),lv='',w=None,note='',q='',src=''): return dict(b='T',title=title,head=head,rows=[list(r) for r in rows],hide=list(hide),lv=lv,w=w or [round(1/len(head),3)]*len(head),note=note,q=q)
 def J(lv,q,ans,art=None,ln=3,note=''): return dict(b='J',lv=lv,q=q,ans=ans,art=art,ln=ln,note=note)
+def Q(text,by,art=None,title='Мәнерлеп оқимыз',note='',qa=()): return dict(b='Q',text=text,by=by,art=art,title=title,note=note,qa=list(qa))   # шағын үзінді: дереккөзі by ішінде
 def M(wrong,right,why): return dict(b='M',wrong=wrong,right=right,why=why)
 def K3(title,items,note=''): return dict(b='3',title=title,items=items,note=note)   # үш сурет: (art, аты, мәтіні)
 class L: pass
 LV={'A':'түсіну','B':'қолдану','C':'талдау'}; LVN={'A':'Түсінемін','B':'Қолданамын','C':'Талдаймын'}
-def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=(),st=('Негізгі бөлім','Практика'),arts=(),bz=None,by=None):
-    k=KT[n]; m=L(); m.__name__=f'til{n:03d}'; m.N=n; m.SUBJ=SUBJ; m.COLOR=COLOR; m.OQ=OQ; m.BOLIM=f"{B0.index(k['bolim'])+1}. {k['bolim']}"; m.TOPIC=re.sub(r'\s*БЖБ №\d+\.?','',k['topic']).strip(); m.QUIZ=quiz; m.bz=bz
+def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=(),st=('Негізгі бөлім','Практика'),arts=(),bz=None,by=None,c='til',ttl=None):
+    ttl0=ttl; cr=CR[c]; k=cr['KT'][n]; m=L(); m.__name__=f"{cr['pre']}{n:03d}"; m.N=n; m.CR=c; m.SUBJ=cr['SUBJ']; m.COLOR=cr['COLOR']; m.OQ=cr['OQ']; m.BOLIM=f"{cr['B0'].index(k['bolim'])+1}. {k['bolim']}"; m.TOPIC=norm(re.sub(r'\s*БЖБ №\d+\.?','',k['topic']).strip()).rstrip('.') if c=='ad' else re.sub(r'\s*БЖБ №\d+\.?','',k['topic']).strip(); m.QUIZ=quiz; m.bz=bz
     if m.TOPIC.startswith('Нәтиже'): m.TOPIC=f"Нәтиже сабақ: {sub}"; ttl=sub; sub2=f'{n}-сабақ. Нәтиже сабақ'
     else: ttl=m.TOPIC; sub2=f'{n}-сабақ: {sub}'
     tz=str(bz or '').startswith('t'); BN=('ТЖБ' if tz else 'БЖБ')+f" №{str(bz).lstrip('t')}"
     if tz: m.TOPIC=ttl=BN; sub2=f'{n}-сабақ: {sub}'
     elif bz: m.TOPIC+=f'. {BN}'; sub2+=f'. {BN}'
+    if ttl0: ttl=ttl0
     pool=[art,*arts] or [art]; it=iter(range(10**6)); nxt=lambda x=None: x or pool[next(it)%len(pool)]
-    G=[re.sub(r'<.*?>','',g).rsplit(' (№',1)[0] for g in __import__('tjb').X[bz]['goals']] if tz else k['goals']; S=[]; W=[]; key=[]; rub=[]; fl=[False]
-    S+=[{'t':'cover','kicker':'5-сынып · Қазақ тілі','title':ttl,'sub':sub2,'art':art,'notes':f'Ұйымдастыру. Оқулық: {p}-бет.'},
+    G=[re.sub(r'<.*?>','',g).rsplit(' (№',1)[0] for g in __import__('tjb').X[cr['ex']+bz]['goals']] if tz else [goal(g) for g in k['goals']] if c=='ad' else k['goals']; S=[]; W=[]; key=[]; rub=[]; fl=[False]
+    S+=[{'t':'cover','kicker':'5-сынып · '+cr['SUBJ'],'title':ttl,'sub':sub2,'art':art,'notes':f'Ұйымдастыру. Оқулық: {p}-бет.'},
         {'t':'ask','q':ask[0],'art':ask[2] if len(ask)>2 else pool[-1],'notes':ask[1]},
         {'t':'aims','title':'Бүгін үйренеміз','items':[x[0].upper()+x[1:] for x in aims],'notes':'Оқу мақсаттары (ҚТЖ): '+'; '.join(G)+'.'}]
     def sec(bl):
@@ -37,7 +45,7 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
             c=len(S)+1; t=b['b']
             if t in 'IO':
                 fl[0]=not fl[0]
-                s={'t':'idea','kicker':b['k'],'title':b['title'],'art':nxt(b['art']),'list':b['items'],'notes':' '.join(x for x in((b['note']),('Күтілетін жауап: '+b['ans']) if b.get('ans') else '',('Мәтін оқулықтың %s-бетінен оқылады, слайдқа толық қойылмаған.'%b['p']) if t=='O' else '') if x)}
+                s={'t':'idea','kicker':b['k'] or cr['k'],'title':b['title'],'art':nxt(b['art']),'list':b['items'],'notes':' '.join(x for x in((b['note']),('Күтілетін жауап: '+b['ans']) if b.get('ans') else '',('Мәтін оқулықтың %s-бетінен оқылады, слайдқа толық қойылмаған.'%b['p']) if t=='O' else '') if x)}
                 if fl[0]: s['flip']=True
                 if b.get('text'): s['text']=b['text']
                 S.append(s)
@@ -64,6 +72,9 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
                 te+=[f"**{l} (сл. {c}).** {q1} //[{LV[l]}]//",'{{'+b['ans']+'}}']+([b['note']] if b['note'] else [])
                 asz.append(f"{l} – **{'+1 (бонус)' if l=='C' else '2 балл'}**"); rub.append([f"{l} тапсырмасы"+(' (бонус)' if l=='C' else ''),'+1' if l=='C' else 2]); stu.append('C-ны қалаған оқушы орындайды.' if l=='C' else f'{l} тапсырмасын орындайды.')
                 W.append((f'{l} деңгейі',LVN[l],lambda h,b=b: '<p class="q">'+e(b['q']).replace('\n','<br>')+'</p>'+h.ln(b['ln']),l)); key.append((l,b['ans']))
+            elif t=='Q':
+                S.append({'t':'quote','art':nxt(b['art']),'text':b['text'],'by':b['by'],'notes':' '.join(x for x in(b['title']+'.',b['note'],' '.join(f'{x} {y}' for x,y in b['qa'])) if x)})
+                te+=[f"**{b['title']} (сл. {c}).** //{b['text'].replace(chr(10),' / ')}// ({b['by']})."+(' '+b['note'] if b['note'] else '')]+([{'num':[x+' {{'+y+'}}' for x,y in b['qa']]}] if b['qa'] else []); stu.append('Үзіндіні мәнерлеп оқиды.')
             elif t=='M':
                 S.append({'t':'myth','wrong':b['wrong'],'right':b['right'],'why':b['why']}); te+=[f"**Рас па, қате ме? (сл. {c})** //«{b['wrong']}»// {{{{Қате. {b['right']} {b['why']}}}}}"]; stu.append('Пікірін дәлелдейді.')
             elif t=='3':
@@ -77,7 +88,7 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
     if bz:
         if not tz: stage('Қайталау',t[1],B1+B2)
         c=len(S)+1
-        import tjb; X=tjb.X[bz if tz else f'b{bz}']; S.append({'t':'idea','kicker':f'{X["time"]} минут','title':BN,'art':nxt(),'list':[f"{len(X['pts'])} тапсырма, {sum(X['pts'])} балл",'Алдымен өзің білетін тапсырманы орында','Соңында жұмысыңды қайта тексер'],'notes':'Парақ таратылады, оқулық жабылады. Екі нұсқа. Жауаптары '+BN[:3]+' файлының соңғы бетінде.'})
+        import tjb; X=tjb.X[cr['ex']+(bz if tz else f'b{bz}')]; S.append({'t':'idea','kicker':f'{X["time"]} минут','title':BN,'art':nxt(),'list':[f"{len(X['pts'])} тапсырма, {sum(X['pts'])} балл",'Алдымен өзің білетін тапсырманы орында','Соңында жұмысыңды қайта тексер'],'notes':'Парақ таратылады, оқулық жабылады. Екі нұсқа. Жауаптары '+BN[:3]+' файлының соңғы бетінде.'})
         ST.append({'name':BN,'time':t[2]+' мин','slides':f'Слайд {c}','teacher':['**Нұсқау.** Парақ таратылады, оқулық жабылады.',f"**{BN}, {X['time']} минут.** Екі нұсқа, {len(X['pts'])} тапсырма, {sum(X['pts'])} балл.",'Қиналған оқушыға тапсырма шарты қайта оқылады, жауабы айтылмайды.'],'student':['БЖБ-ны жеке орындайды.','Жұмысын қайта тексереді.'],'assess':[f"**{sum(X['pts'])} балл**, дескрипторы {BN[:3]} парағында"],'res':[f'{BN} парағы']})
         rub[:]=[[f'{BN}, {i+1}-тапсырма',v] for i,v in enumerate(X['pts'])]; m.QUIZ=quiz=[]
     else: stage(st[0],t[1],B1); stage(st[1],t[2],B2)
@@ -109,8 +120,8 @@ def third(a):  # «анықтаймын» → «анықтайды»: ҚМЖ ү�
     return [f(x[0].lower()+x[1:]) for x in a]
 # жазуы бар суреттер: слайдта қиылмай, толық көрінеді
 FIT=set('s1_bye s1_greet s1_babies s1_link s1_listen s1_lost s2_ad s2_show s4_poster s5_blocks s5_letter s5_plan s7_colors s9_numbers s9_planets sa_quote sa_post sa_museum sa_letter sa_map tl_cover tl_chat'.split())
-def ALL():
+def ALL(pat='til'):
     import importlib,glob
     o=[]
-    for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/til_s*.py')): o+=importlib.import_module(os.path.basename(f)[:-3]).LS
+    for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+f'/{pat}_s*.py')): o+=importlib.import_module(os.path.basename(f)[:-3]).LS
     return o

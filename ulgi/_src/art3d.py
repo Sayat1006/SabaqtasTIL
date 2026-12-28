@@ -141,7 +141,7 @@ def bz_listen():
     dots(bubble((-.95,0,3.95),1.9,.9,'#17a05d',.1)); boy((-1.0,0,0),.4,'#1c7f4f',mood='talk',arms=[OPENL,OPEN],look=(.6,0)); boy((1.0,0,0),-.4,'#6d3fb0',hair='braids',mood='smile',arms=[HEARTL,((.78,-.1,1.75),(.68,-.2,2.12))],look=(-.7,0),head=(0,.12,0)); cam((0,-11.4,2.3),(0,0,2.2),50,4)
 if __name__=='__main__':
     sys.modules['art3d']=sys.modules['__main__']; import glob,importlib
-    for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/art3d_*.py')): globals().update({k:v for k,v in vars(importlib.import_module(os.path.basename(f)[:-3])).items() if k[:2] in('a1','a3','a5') or k[:3]=='sa_' or k[0]=='s' and k[1:2].isdigit()})
+    for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__))+'/art3d_*.py')): globals().update({k:v for k,v in vars(importlib.import_module(os.path.basename(f)[:-3])).items() if k[:2] in('a1','a3','a5') or k[:3] in('sa_','ae_') or k[0]=='s' and k[1:2].isdigit()})
 if __name__=='__main__':
     n,out=sys.argv[1:3]; w=int(sys.argv[3]) if len(sys.argv)>3 else 1600; spp=int(sys.argv[4]) if len(sys.argv)>4 else 96
     reset(); globals()[n]()

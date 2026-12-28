@@ -38,7 +38,7 @@ def s_table(pg,s,D):
 def s_quote(pg,s,D):
     P3.art(pg,s['art'],883,48,989,984,r=48)
     pg.text(110,150,200,160,'“',220,color='accent',bold=True)
-    pg.text(128,340,700,420,s['text'],60,bold=True)
+    pg.text(128,340,700,420,s['text'],60 if len(s['text'])<130 else 46 if len(s['text'])<260 else 36,bold=True)
     pg.text(128,800,700,120,s['by'],32,color='ink2')
 def s_job(pg,s,D):  # көп жолды тапсырма
     lv,col=P3.LV[s['level']]; has='art' in s; tw=1000 if has else 1664
@@ -104,9 +104,9 @@ def ws(m,k):
 JS=r"""const {chromium}=require('playwright');(async()=>{const j=JSON.parse(process.argv[2]);const b=await chromium.launch();for(let i=0;i<j.length;i+=6)await Promise.all(j.slice(i,i+6).map(async([h,p,l])=>{const g=await b.newPage();await g.goto('file://'+h);await g.pdf({path:p,format:'A4',printBackground:true,margin:{top:'10mm',bottom:'12mm',left:'11mm',right:'11mm'},displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:`<div style="width:100%;font:8px Carlito;color:#8a93a3;padding:0 11mm;display:flex;justify-content:space-between"><span>${l}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`});await g.close()}));await b.close()})()"""
 jobs=[]
 only=set(sys.argv[1:])  # мысалы: python3 build.py ad01 ad03; бос болса, бәрі
-TIL=dars.ALL()  # python3 build.py til0 → 1–9-сабақ; til003 → бір сабақ
-ON=lambda m: not only or any(m.__name__==o or (o.startswith('til') and m.__name__.startswith(o)) for o in only)
-for k,m in [('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)]+[('tl',m) for m in TIL]:
+TIL=dars.ALL(); ADE=dars.ALL('ade')  # python3 build.py til0 → 1–9-сабақ; til003 → бір сабақ
+ON=lambda m: not only or any(m.__name__==o or (o[:3] in('til','ade') and m.__name__.startswith(o)) for o in only)
+for k,m in [('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)]+[('tl',m) for m in TIL]+[('ad',m) for m in ADE]:
     if not ON(m): continue
     d=DIR[k]; os.makedirs(d,exist_ok=True); n=f'{m.N:02d}'
     pptx(m,f'{d}/2_Слайд_{n}-сабақ.pptx')
@@ -114,8 +114,8 @@ for k,m in [('ad',ad),('tl',tl),('ad',ad01),('ad',ad03),('ad',ad05)]+[('tl',m) f
     for h,p,l in (('' if hasattr(m,'NOWS') else ws(m,k),f'3_Жұмыс_парағы_{n}-сабақ.pdf','Жұмыс парағы'),(bzhb.page(k,img) if m in(ad,tl) else '','4_БЖБ_№1.pdf','БЖБ №1')):
         if not h: continue
         f=f'{TMP}/{k}{n}{p[0]}.html'; open(f,'w').write(h); jobs.append([f,f'{d}/{p}',f'SABAQTAS Тіл · {m.SUBJ} · 5-сынып · {l}'])
-open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR,[('ad',m) for m in(ad01,ad03,ad05) if ON(m)]+[('tl',m) for m in TIL if ON(m)])
+open(TMP+'/r.js','w').write(JS); import tizim; tizim.make(DIR,[('ad',m) for m in(ad01,ad03,ad05) if ON(m)]+[('tl',m) for m in TIL if ON(m)]+[('ad',m) for m in ADE if ON(m)])
 for q,X in tjb.X.items():
     if X.get('old') or only and q not in only: continue
-    nm=('БЖБ' if q[0]=='b' else 'ТЖБ')+f'_№{q[1:]}'; f=f'{TMP}/{q}.html'; open(f,'w').write(bzhb.page_of(X)); jobs.append([f,f'{DIR["tl"]}/4_{nm}.pdf',f'SABAQTAS Тіл · Қазақ тілі · 5-сынып · {nm.replace("_"," ")}'])
+    k_='ad' if q[0]=='a' else 'tl'; q_=q.lstrip('a'); nm=('БЖБ' if q_[0]=='b' else 'ТЖБ')+f'_№{q_[1:]}'; f=f'{TMP}/{q}.html'; open(f,'w').write(bzhb.page_of(X)); jobs.append([f,f'{DIR[k_]}/4_{nm}.pdf',f'SABAQTAS Тіл · {X["subj"]} · 5-сынып · {nm.replace("_"," ")}'])
 subprocess.run(['node',TMP+'/r.js',json.dumps(jobs)],check=True)
