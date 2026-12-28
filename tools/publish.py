@@ -5,7 +5,7 @@ import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
 R = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); M, P = R + '/materials', R + '/public'
 sys.path[:0] = [R + '/ulgi/_src', R + '/tools']
-import ad, tl, ad01, ad03, ad05, dars, tjb, lessons
+import ad, tl, ad01, ad03, ad05, dars, tjb, lessons, showcase
 from concurrent.futures import ProcessPoolExecutor
 # курс, мазмұн модулі, қалтасы, сол сабақта өтетін жиынтық жұмыстың файлы (жоқ болса, None)
 TL, AD = '5-qazaq-tili', '5-qazaq-adebieti'
@@ -66,5 +66,5 @@ def main():
     lessons.main(); man = json.load(open(M + '/manifest.json', encoding='utf8'))
     for s in samples:
         for k in ('kmzh', 'pres', 'ws'): s[k]['name'] = next(x[k]['name'] for q, x in man.items() if q.startswith(s['v'] + ':') and k in x and x[k]['path'].endswith(s[k]['file']))
-    print(len(SETS), 'сабақ,', sum(len(x) for x in PG.values()), 'бет'); shutil.rmtree(tmp); W(M + '/plans.json', plans); W(M + '/paths.json', paths); W(M + '/previews.json', prev); W(P + '/samples/samples.json', samples)
+    print(len(SETS), 'сабақ,', sum(len(x) for x in PG.values()), 'бет'); shutil.rmtree(tmp); W(M + '/plans.json', plans); W(M + '/paths.json', paths); W(M + '/previews.json', prev); W(P + '/samples/samples.json', samples); showcase.main()
 if __name__ == '__main__': main()

@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
-import { KIND_LABEL, downloadFile, type Kind, type Lesson } from '../../lib/data';
+import { CONFIG } from '../../lib/config';
+import { downloadFile, kindLabel, type Kind, type Lesson } from '../../lib/data';
 import { openAi } from './AiChat';
 import { IcAi, IcBoard, IcBusy, IcDone, IcEye, IcLock, KindIcon } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
 
-/** Сабақтың әрекеттері: «Тақтада ашу» мен «Жүктеу» , қалғаны «Тағы» ішінде. Жазылымсыз — құлып. */
+/** «Қате таптым»: сабақтың атауы жазылған хат терезесін ашады (Cabinet.tsx) */
+export const reportLesson = (l: Lesson) => window.dispatchEvent(new CustomEvent('fs-report', { detail: l }));
+
+/** Сабақтың әрекеттері: «Тақтада ашу», «Қарау», «Жүктеу». Жазылымсыз — құлып. */
 export default function LessonActions({ l, onView, onLock, noView }: {
   l: Lesson; onView: (l: Lesson) => void; onLock: (course: string) => void; noView?: boolean;
 }) {
   const { subOf } = useAccount();
-  const [sub, setSub] = useState<'dl' | 'more' | null>(null);
+  const [sub, setSub] = useState<'dl' | null>(null);
   useEffect(() => setSub(null), [l.v, l.n]);
   const ok = !!subOf(l.v);
   const kinds = (['kmzh', 'pres', 'ws', 'sa'] as Kind[]).filter((k) => l[k]);
@@ -23,19 +27,19 @@ export default function LessonActions({ l, onView, onLock, noView }: {
           ? <Link className="act act--primary" to={board}><IcBoard />Тақтада ашу</Link>
           : <button className="act act--lock" type="button" onClick={() => onLock(l.v)}><IcLock />Тақтада ашу</button>}
         {kinds.length > 0 && <button className="act" type="button" aria-expanded={sub === 'dl'} onClick={() => setSub(sub === 'dl' ? null : 'dl')}><IcDown />Жүктеу</button>}
-        {(ok || !noView) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>Тағы</button>}
+        {!noView && kinds.length > 0 && <button className="act" type="button" onClick={() => onView(l)}><IcEye />Қарау</button>}
       </div>
       {sub === 'dl' && (
         <div className="la__sub">
           {kinds.map((k) => ok ? <DownloadAct key={k} l={l} kind={k} /> : (
-            <button key={k} className="act act--lock" type="button" title="Жазылыммен ашылады" onClick={() => onLock(l.v)}><IcLock />{KIND_LABEL[k]}</button>
+            <button key={k} className="act act--lock" type="button" title="Жазылыммен ашылады" onClick={() => onLock(l.v)}><IcLock />{kindLabel(k, l)}</button>
           ))}
         </div>
       )}
-      {sub === 'more' && (
-        <div className="la__sub">
-          {!noView && kinds.length > 0 && <button className="act" type="button" onClick={() => onView(l)}><IcEye />Материалды қарау</button>}
-          {ok && <button className="act" type="button" onClick={() => openAi(l)}><IcAi />Тапсырма құрастыру</button>}
+      {ok && kinds.length > 0 && (
+        <div className="la__more">
+          {CONFIG.ai && <button className="link" type="button" onClick={() => openAi(l)}><IcAi width={15} height={15} />Тапсырма құрастыру</button>}
+          <button className="link" type="button" onClick={() => reportLesson(l)}>Қате таптым</button>
         </div>
       )}
     </div>
@@ -59,7 +63,7 @@ export function DownloadAct({ l, kind, big }: { l: Lesson; kind: Kind; big?: boo
   return (
     <button className={cls} type="button" onClick={run} disabled={state === 'busy'} title={got.has(key) ? 'Бұрын жүктелген' : 'Жүктеу'}>
       {state === 'busy' ? <IcBusy className="spin" /> : state === 'done' ? <IcDone /> : <Ic />}
-      {big ? `${KIND_LABEL[kind]} жүктеу` : KIND_LABEL[kind]}
+      {big ? `${kindLabel(kind, l)} жүктеу` : kindLabel(kind, l)}
     </button>
   );
 }

@@ -13,6 +13,7 @@ export const CONFIG = {
   whatsapp: e('WHATSAPP').replace(/\D/g, ''), // тек цифрлар
   telegram: e('TELEGRAM').replace(/^@/, ''), // байланыс логині
   telegramBot: e('TELEGRAM_BOT').replace(/^@/, ''), // хабарлама боты
+  ai: e('AI') === '1', // ЖИ-көмекші: серверде API кілті қойылған соң ғана 1
   legalName: e('LEGAL_NAME'), // оферта мен құпиялылық саясатындағы деректеме
   siteUrl: e('SITE_URL') || (typeof location === 'undefined' ? '' : location.origin),
   /** тегін 3 күнде жүктеуге болатын файл саны (api/download.js-пен бірдей) */

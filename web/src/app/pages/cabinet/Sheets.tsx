@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../../lib/account';
 import { ALL, CONFIG, COURSES, COURSE_IDS, courseName, courseNames, sortCourses, week } from '../../lib/config';
 import { findRow, hasPrices, priceNow, priceOf, rowNow, separateSum, usePrices } from '../../lib/pricing';
-import { authError, KIND_LABEL, dm, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
+import { authError, dm, kindLabel, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
 import { IcLock } from '../../ui/icons';
 import { Note, PageImg, Segmented, Sheet, useToast } from '../../ui/kit';
 import { DownloadAct } from './LessonActions';
@@ -35,7 +35,7 @@ export function ViewerSheet({ lesson, onClose, onLock }: { lesson: Lesson | null
     <Sheet open wide onClose={onClose} title={lesson.topic} sub={`${courseName(g)} · №${lesson.disp} · ${dm(lesson.date)}`}
       foot={ok ? <><DownloadAct l={lesson} kind={kind} big />{lesson.pres && <Link className="btn btn--lg" to={`/board?v=${encodeURIComponent(lesson.v)}&n=${lesson.n}`}>Тақтада ашу</Link>}</> : <><p className="hint" style={{ flex: 1 }}>Толық нұсқасы жазылыммен ашылады.</p><button className="btn btn--primary" type="button" onClick={() => onLock(g)}>Жазылу</button></>}>
       <div style={{ padding: '0 22px 12px' }}>
-        <Segmented label="Материал" value={kind} onChange={setKind} items={kinds.map((k) => ({ value: k, label: KIND_LABEL[k] }))} />
+        <Segmented label="Материал" value={kind} onChange={setKind} items={kinds.map((k) => ({ value: k, label: kindLabel(k, lesson) }))} />
       </div>
       <div className="sheet__body viewer">
         {data === undefined ? <div className="viewer__msg">Жүктелуде…</div>
@@ -43,7 +43,7 @@ export function ViewerSheet({ lesson, onClose, onLock }: { lesson: Lesson | null
           : <>
               {data.pages.map((src, i) => (
                 <figure key={src} className={`viewer__pg${data.w > data.h ? ' viewer__pg--wide' : ''}`}>
-                  <PageImg src={src} alt={`${KIND_LABEL[kind]}, ${i + 1}-бет`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} />
+                  <PageImg src={src} alt={`${kindLabel(kind, lesson)}, ${i + 1}-бет`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} />
                   <i>{i + 1}/{data.total}</i>
                 </figure>
               ))}

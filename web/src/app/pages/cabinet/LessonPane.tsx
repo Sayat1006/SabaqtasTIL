@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { courseName } from '../../lib/config';
-import { dm, lessonDeck, viewPages, type Lesson, type ViewPages } from '../../lib/data';
+import { dm, kindLabel, lessonDeck, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
 import { useAccount } from '../../lib/account';
 import { stepsOf, type DeckData, type Slide } from '../../deck/types';
 import { IcChevronL, IcChevronR, IcLock, IcPause, IcPlay } from '../../ui/icons';
@@ -29,7 +29,8 @@ export function useWide(q = '(min-width: 1100px)') {
   return on;
 }
 
-type Tab = 'pres' | 'kmzh';
+type Tab = Kind;
+const TABS: Tab[] = ['pres', 'kmzh', 'ws', 'sa'];
 const deckCache = new Map<string, DeckData | null>();
 const pageCache = new Map<string, ViewPages | string>();
 const theme = () => { try { const t = localStorage.getItem('fs-deck-theme'); return (t === 'b' || t === 'c' ? t : 'a') as 'a' | 'b' | 'c'; } catch { return 'a'; } };
@@ -37,7 +38,8 @@ const titleOf = (s: Slide) => ('title' in s && s.title) || ('kicker' in s && s.k
 
 export default function LessonPane({ lesson, onLock, tab: want, setTab }: { lesson: Lesson | null; onLock: (course: string) => void; tab: Tab; setTab: (t: Tab) => void }) {
   const { subOf } = useAccount();
-  const tab: Tab = lesson && !lesson.pres ? 'kmzh' : want; // БЖБ/ТЖБ сабағында презентация жоқ
+  const tabs = lesson ? TABS.filter((k) => lesson[k]) : [];
+  const tab: Tab = tabs.includes(want) ? want : tabs[0] || 'kmzh';
   const key = lesson ? `${lesson.v}|${lesson.n}` : '';
   const [deck, setDeck] = useState<DeckData | null | undefined>(undefined);
   const [pages, setPages] = useState<Partial<Record<Tab, ViewPages | string>>>({});
@@ -45,12 +47,12 @@ export default function LessonPane({ lesson, onLock, tab: want, setTab }: { less
   useEffect(() => {
     if (!lesson) return;
     let off = false;
-    setDeck(deckCache.get(key)); setPages({ pres: pageCache.get(key + '|pres'), kmzh: pageCache.get(key + '|kmzh') });
+    setDeck(deckCache.get(key)); setPages(Object.fromEntries(TABS.map((k) => [k, pageCache.get(`${key}|${k}`)])));
     if (!deckCache.has(key)) lessonDeck(lesson.v, lesson.n).then((d) => { deckCache.set(key, d); if (!off) setDeck(d); });
     return () => { off = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Суреттер: ҚМЖ беттері әрқашан, слайд суреттері — анимациялы презентация жоқ болса
-  const need: Tab | null = !lesson ? null : tab === 'kmzh' ? 'kmzh' : deck === null ? 'pres' : null;
+  // Суреттер: құжат беттері әрқашан, слайд суреттері — анимациялы презентация жоқ болса
+  const need: Tab | null = !lesson ? null : tab !== 'pres' ? tab : deck === null ? 'pres' : null;
   useEffect(() => {
     if (!lesson || !need || pages[need] !== undefined || !lesson[need]) return;
     let off = false;
@@ -59,7 +61,7 @@ export default function LessonPane({ lesson, onLock, tab: want, setTab }: { less
     return () => { off = true; };
   }, [key, need, pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!lesson) return <aside className="pane pane--empty"><p>Сабақты таңдаңыз: мұнда ҚМЖ мен слайд көрінеді.</p></aside>;
+  if (!lesson) return <aside className="pane pane--empty"><p>Сабақты таңдаңыз: мұнда слайд, ҚМЖ және парақ көрінеді.</p></aside>;
   const g = lesson.v, ok = !!subOf(g), none = !lesson.pres && !lesson.kmzh;
   return (
     <aside className="pane" aria-label="Сабақ материалдары">
@@ -67,9 +69,10 @@ export default function LessonPane({ lesson, onLock, tab: want, setTab }: { less
       <header className="pane__head">
         <small>{courseName(g)} · №{lesson.disp} · {dm(lesson.date)}</small>
         <h2 className="pane__title">{lesson.topic}</h2>
+        {lesson.sub && <p className="pane__sub">{lesson.sub}</p>}
       </header>
-      {lesson.pres && <div className="pane__tabs">
-        <Segmented label="Материал" value={tab} onChange={(t) => morph(() => setTab(t))} items={[{ value: 'pres' as Tab, label: 'Слайд' }, { value: 'kmzh' as Tab, label: 'ҚМЖ' }]} />
+      {tabs.length > 1 && <div className="pane__tabs">
+        <Segmented label="Материал" value={tab} onChange={(t) => morph(() => setTab(t))} items={tabs.map((k) => ({ value: k, label: kindLabel(k, lesson) }))} />
       </div>}
       </div>
       <div className="pane__body">
@@ -78,7 +81,7 @@ export default function LessonPane({ lesson, onLock, tab: want, setTab }: { less
           ? deck === undefined ? <div className="pane__stage pane__stage--wait"><i className="pane__spin" /></div>
             : deck ? <DeckPlayer key={key} deck={deck} />
             : <Pages data={pages.pres} wide lock={() => onLock(g)} unit="слайд"/>
-          : <Pages data={pages.kmzh} lock={() => onLock(g)} unit="бет"/>}
+          : <Pages key={tab} data={pages[tab]} lock={() => onLock(g)} unit="бет"/>}
       </div>
       <footer className="pane__foot">
         {none ? null : ok ? <LessonActions l={lesson} onView={() => {}} onLock={onLock} noView />
@@ -161,7 +164,7 @@ function Pages({ data, wide, lock, unit }: { data: ViewPages | string | undefine
   return (
     <div className="pane__doc">
       {data.pages.map((src, i) => (
-        <figure key={src} className="pane__pg"><PageImg src={src} alt={`ҚМЖ, ${i + 1}-бет`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} /><i>{i + 1}/{data.total}</i></figure>
+        <figure key={src} className="pane__pg"><PageImg src={src} alt={`${i + 1}-бет`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} /><i>{i + 1}/{data.total}</i></figure>
       ))}
       {more}
     </div>

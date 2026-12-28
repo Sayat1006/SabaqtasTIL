@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { courseName, courseShort, week } from '../../lib/config';
-import { KIND_LABEL, dm, type Kind, type Lesson } from '../../lib/data';
+import { dm, kindLabel, type Kind, type Lesson } from '../../lib/data';
 import { keyOf } from '../../lib/next';
 import { swReady } from '../../lib/offline';
 import { Thumb } from '../../ui/Fam';
@@ -28,7 +28,7 @@ export default function NextLesson({ day, onLock, onPick, onDays, kept }: { /** 
         </div>
       )}
       <div className="nx__head">
-        <div><small>{when}{day.length > 1 ? '' : <> · <span>{courseName(g)}</span></>}</small><h2>{l.topic}</h2></div>
+        <div><small>{when}{day.length > 1 ? '' : <> · <span>{courseName(g)}</span></>}</small><h2>{l.topic}</h2>{l.sub && <p>{l.sub}</p>}</div>
         <Thumb l={l} />
       </div>
       {l.pres && (ok
@@ -37,7 +37,7 @@ export default function NextLesson({ day, onLock, onPick, onDays, kept }: { /** 
       {kept?.has(keyOf(l)) && swReady() && <p className="nx__kept"><IcDone />Интернет үзілсе де тақтада ашылады</p>}
       {!kinds.length ? <p className="nx__soon">Бұл сабақтың материалы әзірленуде.</p> : <div className="nx__files">
         <span>Жүктеу:</span>
-        {kinds.map((k) => ok ? <DownloadAct key={keyOf(l) + k} l={l} kind={k} /> : <button key={k} className="act act--lock" type="button" onClick={() => onLock(g)}><IcLock />{KIND_LABEL[k]}</button>)}
+        {kinds.map((k) => ok ? <DownloadAct key={keyOf(l) + k} l={l} kind={k} /> : <button key={k} className="act act--lock" type="button" onClick={() => onLock(g)}><IcLock />{kindLabel(k, l)}</button>)}
       </div>}
       {onDays && <p className="nx__days">Күні ҚТЖ бойынша тұр. <button className="link" type="button" onClick={onDays}>Өз күндерімді белгілеу</button></p>}
     </section>

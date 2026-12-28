@@ -463,3 +463,15 @@
 .pane__soon { margin: 0; padding: 14px 16px; border-radius: var(--r-m); background: var(--bg); color: var(--fg-2); font-size: 15px; line-height: 1.5; }
 .topic__t .topic__ok { color: var(--ok); }
 .pick small { opacity: .75; font-size: 13px; }
+
+/* Апта: сабағы бар апталар арасында жылжу */
+.wk { display: grid; grid-template-columns: var(--hit) 1fr var(--hit); align-items: center; }
+.wk p { margin: 0; display: grid; gap: 1px; text-align: center; } .wk b { font-size: 17px; font-weight: 600; } .wk small { color: var(--fg-2); font-size: 14px; }
+.wk__b { display: grid; place-items: center; width: var(--hit); height: var(--hit); border: 0; border-radius: 50%; background: var(--bg-2); color: var(--fg); cursor: pointer; }
+.wk__b:hover { background: var(--bg-3); } .wk__b:disabled { opacity: .35; cursor: default; } .wk__b svg { width: 20px; height: 20px; }
+/* аттас сабақтардың айырмасы */
+.topic__t .topic__sub { color: var(--fg-2); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.nx__head p, .pane__sub { margin: 4px 0 0; color: var(--fg-2); font-size: 15px; line-height: 1.4; }
+.pane__sub { margin: 0; }
+.la__more { display: flex; flex-wrap: wrap; gap: 4px 20px; } .la__more .link { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.pane__tabs { max-width: 440px; }

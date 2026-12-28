@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { NOTICE_KIND, SUBSCRIBE_CTA, dayLabel, hm, loadThread, markNoticeSeen, markRead, pingUnread, sendMsg, unseenNotices, type Msg, type Notice } from '../../lib/comms';
 import { Sheet, useToast } from '../../ui/kit';
+import { CONFIG } from '../../lib/config';
 
 /** Хабарландыру карточкасы (кабинетте де, әкімшінің алдын ала қарауында да) */
 export function NoticeCard({ n, onCta, onClose }: { n: Pick<Notice, 'kind' | 'title' | 'body' | 'cta_label' | 'cta_url'>; onCta?: () => void; onClose?: () => void }) {
@@ -50,10 +51,12 @@ export function NoticePopup({ onSubscribe }: { onSubscribe: () => void }) {
 }
 
 /** Хат алмасу терезесі (мұғалім мен әкімші екеуі қолданады) */
-export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; peer?: string }) {
+export function ChatView({ uid, admin, peer, draft = '' }: { uid: string; admin?: boolean; peer?: string; /** алдын ала жазылған бастауы */ draft?: string }) {
   const toast = useToast();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const b = box.current; if (draft && b) { b.focus(); b.setSelectionRange(draft.length, draft.length); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const load = async () => { const m = await loadThread(uid); setMsgs(m); if (m.some((x) => x.from_admin !== !!admin && !x.read_at)) { await markRead(admin ? uid : undefined); if (!admin) pingUnread(); } };
@@ -74,7 +77,7 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
             <div className="chat__empty">
               <span aria-hidden>💬</span>
               <b>{admin ? 'Хат жоқ' : 'Сұрағыңызды жазыңыз'}</b>
-              {!admin && <p>Төлем, материалдар, тақта немесе ұсыныс — кез келген сұрақ бойынша жазыңыз. Жауап осы жерге және Telegram-ға келеді.</p>}
+              {!admin && <p>Төлем, материалдар, тақта немесе ұсыныс — кез келген сұрақ бойынша жазыңыз. {CONFIG.telegramBot ? 'Жауап осы жерге және Telegram-ға келеді.' : 'Жауап осы жерге келеді.'}</p>}
             </div>
           ) : msgs.map((m) => {
             const d = dayLabel(m.created_at), mine = m.from_admin === !!admin, show = d !== lastDay; lastDay = d;
@@ -92,7 +95,7 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
         <div ref={end} />
       </div>
       <form className="chat__form" onSubmit={send}>
-        <textarea className="input chat__in" rows={1} maxLength={4000} placeholder="Хат жазыңыз…" value={text} onChange={(e) => setText(e.target.value)}
+        <textarea ref={box} className="input chat__in" rows={draft ? 4 : 1} maxLength={4000} placeholder="Хат жазыңыз…" value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(e as unknown as FormEvent); } }} aria-label="Хат" />
         <button className="chat__send" type="submit" disabled={!text.trim() || busy} aria-label="Жіберу">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
@@ -103,11 +106,11 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
 }
 
 /** Мұғалімнің «Әкімшіге жазу» парақшасы */
-export function ChatSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ChatSheet({ open, onClose, draft }: { open: boolean; onClose: () => void; draft?: string }) {
   const { session } = useAccount();
   return (
-    <Sheet open={open} onClose={onClose} title="Әкімшіге жазу" sub="Қолдау қызметі">
-      <div className="sheet__body">{open && session && <ChatView uid={session.user.id} />}</div>
+    <Sheet open={open} onClose={onClose} title={draft ? 'Қате таптыңыз ба?' : 'Әкімшіге жазу'} sub={draft ? 'Қай бетте не слайдта екенін жазыңыз' : 'Қолдау қызметі'}>
+      <div className="sheet__body">{open && session && <ChatView uid={session.user.id} draft={draft} />}</div>
     </Sheet>
   );
 }

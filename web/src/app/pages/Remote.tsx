@@ -41,7 +41,7 @@ function Pult({ st, send, lost, onScan }: { st: RemoteState; send: (c: Cmd) => v
   return (
     <div className="rc">
       <header className="rc__top">
-        <div><small>{st.grade} сынып · слайд {st.i + 1} / {st.n}</small><b>{st.topic}</b></div>
+        <div><small>{st.grade}-сынып · слайд {st.i + 1} / {st.n}</small><b>{st.topic}</b></div>
         {st.stage && st.run && <span className={st.stage.late ? 'late' : ''}><small>{st.stage.name}</small><b>{st.stage.late ? `${st.stage.late} мин кеш` : `${Math.max(0, st.stage.left)} мин`}</b></span>}
       </header>
       {lost && <p className="rc__lost">Тақтамен байланыс үзілді. Интернетті тексеріңіз.</p>}

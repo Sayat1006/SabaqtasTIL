@@ -16,9 +16,11 @@ export interface PayRequest { id: string; user_id: string; courses: string[]; pl
 export interface DownloadRow { user_id?: string; course: string; n: number; kind: Kind; created_at?: string }
 export type Kind = 'kmzh' | 'pres' | 'ws' | 'sa';
 export const KIND_LABEL: Record<Kind, string> = { kmzh: 'ҚМЖ', pres: 'Слайд', ws: 'Парақ', sa: 'БЖБ' };
+/** Файлдың атауы: бақылау сабағы ТЖБ болса, «БЖБ» деп жазылмайды */
+export const kindLabel = (k: Kind, l?: { topic: string } | null) => (k === 'sa' && l && /ТЖБ/.test(l.topic) ? 'ТЖБ' : KIND_LABEL[k]);
 
 /** ҚТЖ-ның бір сабағы. v — курс (пән + сынып, мыс. til-5); kmzh/pres/ws/sa — дайын файлдар */
-export interface Lesson { v: string; grade: number; n: number; disp: string; term: number; topic: string; bolim: string; goals: string[]; date: string; kmzh: boolean; pres: boolean; ws: boolean; sa?: boolean; /** бұл сабақта БЖБ не ТЖБ өтеді */ exam?: boolean }
+export interface Lesson { v: string; grade: number; n: number; disp: string; term: number; topic: string; /** аттас сабақтардың айырмасы */ sub?: string; bolim: string; goals: string[]; date: string; kmzh: boolean; pres: boolean; ws: boolean; sa?: boolean; /** бұл сабақта БЖБ не ТЖБ өтеді */ exam?: boolean }
 
 
 let listP: Promise<Lesson[]> | null = null;

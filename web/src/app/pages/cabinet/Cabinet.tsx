@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
-import { COURSES, courseShort, week } from '../../lib/config';
-import { dayPart, dm, firstName, loadLessons, type Lesson } from '../../lib/data';
+import { CONFIG, COURSES, courseShort, week } from '../../lib/config';
+import { dayPart, dm, firstName, loadLessons, type Kind, type Lesson } from '../../lib/data';
 import { useToast } from '../../ui/kit';
 import { AccountNav, Footer } from '../../ui/Layout';
 import { AuthView, RecoverView } from '../Auth';
@@ -60,7 +60,7 @@ function Teacher() {
   const wide = useWide();
   const [sel, setSel] = useState<Lesson | null>(null);
   const [picked, setPicked] = useState(''); // жоғарыда таңдалған сабақтың пәні: тізім де сол пәнге ауысады
-  const [tab, setTab] = useState<'pres' | 'kmzh'>('pres');
+  const [tab, setTab] = useState<Kind>('pres');
   const select = (l: Lesson | null, auto?: boolean) => { if (auto || !sel) setSel(l); else if (l && (l.v !== sel.v || l.n !== sel.n)) morph(() => setSel(l)); };
   const view = (l: Lesson) => { if (!wide) return setViewing(l); morph(() => { setSel(l); setTab('kmzh'); }); };
   useEffect(() => { loadLessons().then(setLessons); }, []);
@@ -68,6 +68,13 @@ function Teacher() {
   useEffect(() => {
     const f = () => { let id: string | null = null; try { id = sessionStorage.getItem('fs-sheet'); sessionStorage.removeItem('fs-sheet'); } catch { /* */ } if (id) { setPreset(null); setSheet(id as SheetId); } };
     f(); window.addEventListener('fs-sheet', f); return () => window.removeEventListener('fs-sheet', f);
+  }, []);
+
+  // «Қате таптым»: сабақтың атауы жазылған хат
+  const [draft, setDraft] = useState('');
+  useEffect(() => {
+    const f = (e: Event) => { const l = (e as CustomEvent<Lesson>).detail; setViewing(null); setDraft(`${courseShort(l.v)}, №${l.disp} «${l.topic}». Қате: `); setSheet('chat'); };
+    window.addEventListener('fs-report', f); return () => window.removeEventListener('fs-report', f);
   }, []);
 
   const day = useMemo(() => nextDay(lessons, profile?.courses || [], week().today), [lessons, profile?.courses]);
@@ -91,7 +98,7 @@ function Teacher() {
 
   // Алғашқы файлы жүктелген сәтте бір рет: «ертеңгісін Telegram-ға жіберейік пе?»
   useEffect(() => {
-    if (!profile || profile.tg_chat_id) return;
+    if (!CONFIG.telegramBot || !profile || profile.tg_chat_id) return;
     const f = () => {
       try { if (localStorage.getItem('fs-tg-offered')) return; localStorage.setItem('fs-tg-offered', '1'); } catch { return; }
       setTimeout(() => { setViewing(null); setSheet((x) => x || 'tg'); }, 1500);
@@ -145,9 +152,9 @@ function Teacher() {
       <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} onClasses={() => open('classes')} />
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
-      <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
+      <ChatSheet open={sheet === 'chat'} onClose={() => { setSheet(null); setDraft(''); }} draft={draft} />
       <NoticePopup onSubscribe={() => open('subscribe')} />
-      <AiChat uid={profile.id} lesson={wide ? sel : null} />
+      {CONFIG.ai && <AiChat uid={profile.id} lesson={wide ? sel : null} />}
     </div>
   );
 }

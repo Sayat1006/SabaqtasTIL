@@ -372,3 +372,32 @@
   .tl-kit__desk { grid-template-columns: 1fr 1fr; } .tl-board { grid-column: 1 / -1; grid-row: 1; } .tl-board img { border-width: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .tl-kit__desk { animation: none; } .tl-card img { transition: none; } }
+
+/* ───────── Басты бет: бүкіл оқу жылы ───────── */
+.tl-year { display: grid; justify-items: center; gap: var(--s-4); padding-block: clamp(56px, 9vh, 104px) 0; text-align: center; }
+.tl-year .t-sub, .tl-live .t-sub { max-width: 52ch; text-wrap: balance; }
+.tl-year__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); width: 100%; margin-top: 12px; text-align: left; animation: tl-in .5s var(--out); }
+.tl-year__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tl-year article { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.tl-year article img { display: block; width: 100%; height: auto; margin-bottom: 8px; border-radius: var(--r-l); outline: 1px solid var(--line); outline-offset: -1px; }
+.tl-year small { color: var(--fg-2); font-size: 15px; } .tl-year h3 { font-size: 20px; line-height: 1.25; text-wrap: balance; } .tl-year article p { margin: 0; color: var(--fg-2); font-size: 16px; line-height: 1.5; }
+.tl-exam { display: flex; align-items: center; gap: var(--s-5); width: 100%; height: 148px; margin-top: var(--s-3); padding: 0 var(--s-6); overflow: hidden; border-radius: var(--r-xl); background: var(--bg-2); text-align: left; }
+.tl-exam img { align-self: flex-start; flex: none; width: 176px; height: auto; margin-top: 22px; border-radius: 6px 6px 0 0; background: #fff; box-shadow: var(--shadow-2); }
+.tl-exam p { margin: 6px 0 0; color: var(--fg-2); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
+/* тақта, пульт, оқушының телефоны: сайттан түсірілген нақты экрандар */
+.tl-live { padding-block: clamp(56px, 9vh, 96px); background: var(--bg-2); }
+.tl-live .container { display: grid; gap: var(--s-4); } .tl-live h2, .tl-live .t-sub { text-align: center; margin-inline: auto; }
+.tl-live__row { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 64px); margin-top: clamp(24px, 5vh, 48px); }
+.tl-live__row--r { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); } .tl-live__row--r figure { order: 2; }
+.tl-live__row h3 { font-size: clamp(22px, 2.4vw, 28px); text-wrap: balance; } .tl-live__row p { margin: 10px 0 0; color: var(--fg-2); font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+.tl-live__stage { position: relative; margin: 0; padding: 0 9% 7% 0; } .tl-live__stage img { display: block; height: auto; }
+.tl-live__board { width: 100%; border: 9px solid #1d1d1f; border-radius: 16px; box-shadow: var(--shadow-3); }
+.tl-live__ph { position: absolute; right: 0; bottom: 0; width: 23%; border: 5px solid #1d1d1f; border-radius: 18px; box-shadow: var(--shadow-3); }
+@media (max-width: 820px) {
+  .tl-year__grid, .tl-year__grid--2 { grid-template-columns: 1fr; gap: var(--s-6); }
+  .tl-year .tl-kit__tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; } .tl-year .tl-kit__tabs button { padding: 0; font-size: 14px; }
+  .tl-exam { height: auto; min-height: 150px; gap: var(--s-4); padding: 0 var(--s-4); } .tl-exam img { width: 104px; align-self: flex-end; margin-bottom: -20px; } .tl-exam div { padding-block: 18px; } .tl-exam p { font-size: 16px; }
+  .tl-live__row, .tl-live__row--r { grid-template-columns: 1fr; gap: 20px; } .tl-live__row--r figure { order: 0; }
+  .tl-live__stage { padding: 0 6% 12% 0; } .tl-live__board { border-width: 6px; border-radius: 12px; } .tl-live__ph { width: 27%; border-width: 4px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .tl-year__grid { animation: none; } }

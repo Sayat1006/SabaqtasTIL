@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
-import { COURSE, courseName, week } from '../lib/config';
+import { CONFIG, COURSE, courseName, week } from '../lib/config';
 import { lessonDeck, lessonPlan, loadLessons, sb, viewPages } from '../lib/data';
 import { quizOf, type SlideQ } from '../lib/live';
 import { useRoom } from '../lib/room';
@@ -96,7 +96,7 @@ export default function Board() {
       site={{ v: V, n: N, classes, warm, room, remote, online, autostart: qs.get('start') === '1',
         saveReport: (r) => (uid ? saveReport(uid, { ...r, v: V, n: N, topic }) : Promise.resolve(false)),
         makeHomework: async (h) => hwUrl((await createHomework({ class_id: h.class_id, note: h.note, due: h.due, questions: hwQuestions(h.qs), v: V, n: N, title: topic })).code) }}
-      aiTool={session && online ? <AiChat uid={session.user.id} lesson={aiLesson} variant="board" /> : null}
+      aiTool={CONFIG.ai && session && online ? <AiChat uid={session.user.id} lesson={aiLesson} variant="board" /> : null}
       banner={!online && <div className="bd-offline" role="status">Интернет жоқ — сақталған нұсқа ашық. Оқушылардың телефоны қосылмайды.</div>} />
   );
 }

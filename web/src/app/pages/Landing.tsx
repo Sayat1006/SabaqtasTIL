@@ -16,11 +16,6 @@ interface Smp { v: string; topic: string; kmzh: { pages: [string, number, number
 const ART = { til: '/art/tl_cover.webp', adebiet: '/art/ad_cover.webp' } as const;
 const LEAD = { til: 'Оқылым, тыңдалым, сөз мағынасы, емле мен тілдік бағдар.', adebiet: 'Ертегі, батырлар жыры, өлең мен әңгіме: мәтінмен жұмыс, кейіпкер, көркемдегіш құрал.' } as const;
 
-const STEPS: [string, string, string][] = [
-  ['Сабаққа дейін', 'Құжаттарды жүктейсіз', 'ҚМЖ, слайд, жұмыс парағы. Аты-жөніңіз ҚМЖ-ға өзі жазылады.'],
-  ['Сабақ үстінде', 'Тақтада ашасыз', 'Слайд пен уақыт тақтада тұрады, телефоныңыз пульт болады.'],
-  ['Сабақтан кейін', 'Кім түсінгенін көресіз', 'Оқушы телефонмен не қағаз карточкамен жауап береді, қорытындысы бірден шығады.'],
-];
 const FAQ: [string, string][] = [
   ['Материал қай бағдарлама бойынша жасалады?', 'Тақырып пен оқу мақсаттары күнтізбелік-тақырыптық жоспардан алынады. Әр ҚМЖ-да мақсаттың коды көрсетіледі.'],
   ['Шығарманың толық мәтіні бар ма?', 'Авторлық құқықпен қорғалған мәтін толық қойылмайды. Оның орнына оқулықтың беті көрсетіледі, ал дәйексөздің дереккөзі жазылады.'],
@@ -29,6 +24,37 @@ const FAQ: [string, string][] = [
   ['Мектепте телефонға рұқсат жоқ. Не істеймін?', 'Оқушыларға қағаз карточка басып шығарасыз. Олар карточканы көтереді, сіз телефоныңыздың камерасымен жауаптарды санап шығасыз.'],
   ['Оқушылар тіркелуі керек пе?', 'Жоқ. Оқушы QR-кодты сканерлейді немесе тақтадағы кодты жазады.'],
 ];
+
+/** «дайын» деген сөз тек нақты санмен: толық біткен курс пен жасалып жатқан курс бөлек айтылады */
+function stateOf(ls: Lesson[]) {
+  const ready = ls.filter((l) => l.kmzh).length, bjb = ls.filter((l) => l.sa && /БЖБ/.test(l.topic)).length, tjb = ls.filter((l) => l.sa && /ТЖБ/.test(l.topic)).length;
+  return ready === ls.length ? { full: true, text: `Бүкіл жылы дайын: ${ready} сабақ, ${bjb} БЖБ, ${tjb} ТЖБ.` } : { full: false, text: `Әзірге ${ready} сабақ дайын, жылдық жоспарда ${ls.length}. Қалғаны ретімен қосылады.` };
+}
+
+/** Толық біткен курстың жылы: тоқсан → бөлімдер (слайдымен) → тақырыптар */
+function Year({ v, ls, pics }: { v: string; ls: Lesson[]; pics: Record<string, string> }) {
+  const terms = [...new Set(ls.map((l) => l.term))];
+  const [term, setTerm] = useState(terms[0]);
+  const rows = ls.filter((l) => l.term === term), sects = [...new Set(rows.map((l) => l.bolim))].map((b) => rows.filter((l) => l.bolim === b));
+  const exams = rows.flatMap((l) => l.topic.match(/(БЖБ|ТЖБ) №\d+/) || []).filter((x) => x.length > 3);
+  return (
+    <section className="container tl-year" aria-labelledby="tl-year">
+      <h2 className="t-title" id="tl-year">Бүкіл оқу жылы дайын</h2>
+      <p className="t-sub">{courseName(v)}: {ls.length} сабақ, әрқайсысының өз ҚМЖ-сы мен слайды бар.</p>
+      <div className="tl-kit__tabs" role="group" aria-label="Тоқсан">{terms.map((t) => <button key={t} type="button" aria-pressed={t === term} onClick={() => setTerm(t)}>{t}-тоқсан</button>)}</div>
+      <div className={`tl-year__grid tl-year__grid--${sects.length}`} key={term}>
+        {sects.map((s) => { const p = s.find((l) => pics[l.n]); return (
+          <article key={s[0].n}>
+            {p && <img src={'/pv/' + pics[p.n]} width={1200} height={675} loading="lazy" alt={`${p.n}-сабақтың слайды: ${p.topic}`} />}
+            <small>{s[0].n}–{s[s.length - 1].n}-сабақ</small>
+            <h3>{s[0].bolim}</h3>
+            <p>{[...new Set(s.map((l) => l.topic.replace(/\.? ?(БЖБ|ТЖБ) №\d+/, '').trim()).filter((t) => t && !/^Нәтиже сабақ/.test(t)))].join(' · ')}</p>
+          </article>); })}
+      </div>
+      {exams.length > 0 && <div className="tl-exam"><img src="/assets/live/bjb.webp" width={420} height={310} alt="" loading="lazy" /><div><h3>{exams.join(', ').replace(/ №/g, '\u00a0№')}</h3><p>Екі нұсқадан, балл қою кестесі мен жауап кілті бірге. Басып шығаруға дайын.</p></div></div>}
+    </section>
+  );
+}
 
 function Price({ rows, plan }: { rows: PriceRow[]; plan: Plan }) {
   if (!hasPrices(rows, plan)) return null;
@@ -46,14 +72,17 @@ export default function Landing() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [smp, setSmp] = useState<Smp[]>([]);
   const [cur, setCur] = useState(0);
+  const [year, setYear] = useState<Record<string, Record<string, string>>>({});
   useEffect(() => {
     document.title = 'SABAQTAS Тіл';
     if (CONFIG.ready) publicReviews().then(setReviews).catch(() => {});
     loadLessons().then(setLessons).catch(() => {});
     fetch('/samples/samples.json').then((r) => r.json()).then(setSmp).catch(() => {});
+    fetch('/samples/year.json').then((r) => r.json()).then(setYear).catch(() => {});
   }, []);
   const s = smp[cur];
-  const ready = (v: string) => lessons.filter((l) => l.v === v && l.kmzh).length;
+  const of = (v: string) => lessons.filter((l) => l.v === v);
+  const full = COURSES.find((c) => year[c.id] && of(c.id).length && stateOf(of(c.id)).full);
   const priced = hasPrices(prices, 'month') || hasPrices(prices, 'year');
   const cta = <Link className="btn btn--lg btn--primary" to={session ? '/app' : '/app?signup'}>{session ? 'Кабинетке өту' : offer.cta}</Link>;
 
@@ -83,11 +112,13 @@ export default function Landing() {
               <div>
                 <h2>{SUBJECT[c.subj].name}</h2>
                 <p>{LEAD[c.subj]}</p>
-                {lessons.length > 0 && <small>{c.grade}-сынып. Жылдық жоспарда {lessons.filter((l) => l.v === c.id).length} сабақ, материалы дайыны әзірге {ready(c.id)}. Қалғаны ретімен қосылады.</small>}
+                {of(c.id).length > 0 && <small>{c.grade}-сынып. {stateOf(of(c.id)).text}</small>}
               </div>
             </Link>
           ))}
         </section>
+
+        {full && <Year v={full.id} ls={of(full.id)} pics={year[full.id]} />}
 
         {s && (
           <section className="container tl-kit">
@@ -103,9 +134,19 @@ export default function Landing() {
           </section>
         )}
 
-        <section className="lp-why container">
-          <h2 className="t-title">Қалай жұмыс істейді</h2>
-          <ol className="lp-steps">{STEPS.map(([k, h, d]) => <li key={k}><small>{k}</small><h3>{h}</h3><p>{d}</p></li>)}</ol>
+        <section className="tl-live" aria-labelledby="tl-live">
+          <div className="container">
+            <h2 className="t-title" id="tl-live">Сабақты осы жерден өткізесіз</h2>
+            <p className="t-sub">Компьютер мен проектор жеткілікті. Ештеңе орнатудың керегі жоқ.</p>
+            <div className="tl-live__row">
+              <figure className="tl-live__stage"><img className="tl-live__board" src="/assets/live/slide.webp" width={1600} height={900} loading="lazy" alt="Тақтадағы слайд: астында сабақ кезеңі, қалам, таймер, оқушы таңдау" /><img className="tl-live__ph" src="/assets/live/remote.webp" width={640} height={1090} loading="lazy" alt="Мұғалімнің телефоны: слайдтың жазбасы мен «Әрі қарай» түймесі" /></figure>
+              <div><h3>Телефоныңыз – пульт</h3><p>Слайдты сынып ішінде жүріп ауыстырасыз. Жазбаңыз бен дұрыс жауап тек сіздің телефоныңызда көрінеді.</p></div>
+            </div>
+            <div className="tl-live__row tl-live__row--r">
+              <figure className="tl-live__stage"><img className="tl-live__board" src="/assets/live/ans.webp" width={1600} height={900} loading="lazy" alt="Тақтадағы сұрақ: әр жауаптың пайызы мен дұрысы" /><img className="tl-live__ph" src="/assets/live/pupil.webp" width={640} height={1090} loading="lazy" alt="Оқушының телефоны: төрт жауаптың бірі таңдалған" /></figure>
+              <div><h3>Кім түсінгені бірден көрінеді</h3><p>Оқушы тіркелмейді: QR-кодты ашып, атын жазады да, жауап береді. Телефон болмаса, қағаз карточка көтереді.</p></div>
+            </div>
+          </div>
         </section>
 
         {reviews.length > 0 && (

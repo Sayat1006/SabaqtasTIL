@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAccount } from '../../lib/account';
+import { CONFIG } from '../../lib/config';
 import { IcClose } from '../../ui/icons';
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -23,7 +24,7 @@ export function ReviewAsk({ onOpen }: { onOpen: () => void }) {
 export function TgAsk({ onOpen }: { onOpen: () => void }) {
   const { profile } = useAccount();
   const [hide, setHide] = useState(() => !!get('fs-tg-ask-done'));
-  if (hide || !profile?.classes_set || profile.tg_chat_id) return null;
+  if (!CONFIG.telegramBot || hide || !profile?.classes_set || profile.tg_chat_id) return null;
   const close = () => { setHide(true); try { localStorage.setItem('fs-tg-ask-done', '1'); } catch { /* */ } };
   return (
     <div className="strip__row" aria-label="Telegram">

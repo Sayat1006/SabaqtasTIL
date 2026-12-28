@@ -7,6 +7,14 @@ WEEKS = {1: ('2026-08-31', 8), 2: ('2026-11-02', 8), 3: ('2027-01-04', 11), 4: (
 DAYS = {'til': [0, 2, 4], 'adebiet': [1, 3]}  # әдепкі күндер: дс-ср-жм, сс-бс
 NAME = {'til': 'Қазақ_тілі', 'adebiet': 'Қазақ_әдебиеті'}
 KN = {'kmzh': 'ҚМЖ', 'pres': 'Слайд', 'ws': 'Жұмыс_парағы', 'sa': 'БЖБ'}
+def sub_of(v, n, topic):
+    """Сабақтың айырмасы (тыңдалым, зат есім…): слайд мұқабасынан. Аттас сабақтар тізімде осымен ажыратылады."""
+    p = f'{M}/decks/{v}-{n}.json'
+    if not os.path.exists(p): return ''
+    c = json.load(open(p, encoding='utf8'))['slides'][0]; t, s = c.get('title', ''), c.get('sub', '')
+    m = re.match(r'\d+-сабақ: (.+)', s)
+    s = m[1] if m else t if t[:1].islower() else '' if re.match(r'\d+-сабақ', s) else s
+    return '' if s.strip('«» ') in topic else s[:1].upper() + s[1:]
 def main():
     kt = json.load(open(f'{M}/ktzh.json', encoding='utf8')); out = []; man = {}
     for v, ls in kt.items():
@@ -23,7 +31,7 @@ def main():
                     if f: files[kind] = {'path': f"{v}/{os.path.basename(f[0])}", 'name': f"{'ТЖБ' if kind == 'sa' and 'ТЖБ' in l['topic'] else KN[kind]}_{NAME[subj]}_{grade}-сынып_{l['n']:02d}_{re.sub(r'[^\w–-]+', '_', l['topic'])[:60].strip('_')}{os.path.splitext(f[0])[1]}"}
                 if files: man[key] = {'date': date, **files}
                 sa = bool(re.search('БЖБ|ТЖБ', l['topic']))
-                out.append({'v': v, 'grade': int(grade), 'n': l['n'], 'disp': str(l['n']), 'term': term, 'topic': l['topic'], 'bolim': l['bolim'], 'goals': l['goals'], 'date': date,
+                out.append({'v': v, 'grade': int(grade), 'n': l['n'], 'disp': str(l['n']), 'term': term, 'topic': l['topic'], 'sub': sub_of(v, l['n'], l['topic']), 'bolim': l['bolim'], 'goals': l['goals'], 'date': date,
                             **{k: k in files for k in KN}, 'exam': sa})
     json.dump(out, open(f'{ROOT}/public/lessons.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(man, open(f'{M}/manifest.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
