@@ -16,7 +16,15 @@ export type Slide =
   | (N & Quote & { t: 'quote'; art: string })
   | (N & { t: 'poll'; q: string; opts: string[]; ok: number; art?: string })
   | (N & { t: 'myth'; wrong: string; right: string; why: string })
-  | (N & { t: 'job'; level: 'A' | 'B' | 'C'; q: string; answer: string; art?: string })
+  | (N & { t: 'job'; level: 'A' | 'B' | 'C'; q: string; answer: string; art?: string; /** сөйлемнің басы: оқушыға тірек */ starts?: string[] })
+  /** сұрыптау: басқанда бір сөз өз бағанына түседі; chips — [сөз, баған] */
+  | (N & { t: 'sort'; title: string; cols: string[]; chips: [string, number][] })
+  /** ретке қою: items — экрандағы ретімен [мәтін, дұрыс орны] */
+  | (N & { t: 'order'; level: 'A' | 'B' | 'C'; title: string; items: [string, number][]; art: string })
+  /** «Бұл кім?»: белгілер бір-бірлеп ашылады, соңында жауабы мен суреті */
+  | (N & { t: 'who'; title: string; clues: string[]; answer: string; art: string })
+  /** жұптық не топтық жұмыс */
+  | (N & { t: 'team'; kicker: string; title: string; items: { name: string; list: string[] }[]; out: string })
   | (N & { t: 'sum'; title: string; items: { art: string; text: string }[] })
   | (N & { t: 'home'; title: string; items: [string, string][] })
   | (N & { t: 'stars'; title: string; items: (string | [string, string])[] })
@@ -35,6 +43,9 @@ export function stepsOf(s: Slide): number {
     case 'table': return s.hide.length ? s.rows.length : 0;
     case 'poll': case 'job': return 1;
     case 'myth': return 2;
+    case 'sort': return s.chips.length;
+    case 'order': return s.items.length;
+    case 'who': return s.clues.length + 1;
     default: return 0;
   }
 }

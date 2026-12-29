@@ -23,13 +23,18 @@ def I(title,items,art=None,k=None,note='',text=None): return dict(b='I',title=ti
 def O(p,title,steps,ans='',art=None,note='',k='Мәтінмен жұмыс'): return dict(b='O',p=p,title=title,items=steps,ans=ans,art=art,note=note,k=f'{k} · {p}-бет')   # оқулықпен жұмыс
 def Y(title,text,qa,art=None): return dict(b='Y',title=title,text=text,qa=qa,art=art)   # мұғалім дауыстап оқитын өз мәтініміз
 def T(title,head,rows,hide=(1,),lv='',w=None,note='',q='',src=''): return dict(b='T',title=title,head=head,rows=[list(r) for r in rows],hide=list(hide),lv=lv,w=w or [round(1/len(head),3)]*len(head),note=note,q=q)
-def J(lv,q,ans,art=None,ln=3,note=''): return dict(b='J',lv=lv,q=q,ans=ans,art=art,ln=ln,note=note)
+def J(lv,q,ans,art=None,ln=3,note='',starts=()): return dict(b='J',lv=lv,q=q,ans=ans,art=art,ln=ln,note=note,starts=list(starts))   # starts – сөйлемнің басы (тірек)
+# ── белсенді жұмыс: слайдта, тақтада, ҚМЖ-да, парақта бірдей ──
+def SORT(title,cols,chips,lv='A',note=''): return dict(b='S',title=title,cols=cols,chips=[list(x) for x in chips],lv=lv,note=note)   # chips: (сөз, баған нөмірі)
+def ORD(title,items,art,lv='A',note=''): return dict(b='R',title=title,items=[list(x) for x in items],art=art,lv=lv,note=note)   # items: (мәтін, дұрыс орны), экрандағы ретімен
+def WHO(clues,ans,art,note='',title='Бұл кім?'): return dict(b='W',title=title,clues=clues,ans=ans,art=art,note=note)
+def TEAM(title,mins,items,out,ans,lv='',pair=False,note='',col='Жауабы'): return dict(col=col,b='G',title=title,mins=mins,items=items,out=out,ans=ans,lv=lv,pair=pair,note=note)   # items: (топ не рөл, [тапсырма])
 def Q(text,by,art=None,title='Мәнерлеп оқимыз',note='',qa=()): return dict(b='Q',text=text,by=by,art=art,title=title,note=note,qa=list(qa))   # шағын үзінді: дереккөзі by ішінде
 def M(wrong,right,why): return dict(b='M',wrong=wrong,right=right,why=why)
 def K3(title,items,note=''): return dict(b='3',title=title,items=items,note=note)   # үш сурет: (art, аты, мәтіні)
 class L: pass
 LV={'A':'түсіну','B':'қолдану','C':'талдау'}; LVN={'A':'Түсінемін','B':'Қолданамын','C':'Талдаймын'}
-def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=(),st=('Негізгі бөлім','Практика'),arts=(),bz=None,by=None,c='til',ttl=None):
+def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,bye=None,q=(),e_=(),a=(),n_=(),st=('Негізгі бөлім','Практика'),arts=(),bz=None,by=None,c='til',ttl=None):
     ttl0=ttl; cr=CR[c]; k=cr['KT'][n]; m=L(); m.__name__=f"{cr['pre']}{n:03d}"; m.N=n; m.CR=c; m.SUBJ=cr['SUBJ']; m.COLOR=cr['COLOR']; m.OQ=cr['OQ']; m.BOLIM=f"{cr['B0'].index(k['bolim'])+1}. {k['bolim']}"; m.TOPIC=norm(re.sub(r'\s*БЖБ №\d+\.?','',k['topic']).strip()).rstrip('.') if c=='ad' else re.sub(r'\s*БЖБ №\d+\.?','',k['topic']).strip(); m.QUIZ=quiz; m.bz=bz
     if m.TOPIC.startswith('Нәтиже'): m.TOPIC=f"Нәтиже сабақ: {sub}"; ttl=sub; sub2=f'{n}-сабақ. Нәтиже сабақ'
     else: ttl=m.TOPIC; sub2=f'{n}-сабақ: {sub}'
@@ -71,15 +76,36 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
                 l=b['lv']; s={'t':'job','level':l,'q':b['q'],'answer':b['ans']}; 
                 if b['art'] or l=='C': s['art']=nxt(b['art'])
                 if b['note']: s['notes']=b['note']
+                if b['starts']: s['starts']=b['starts']
                 S.append(s); q1=b['q'].replace('\n',' ')
-                te+=[f"**{l} (сл. {c}).** {q1} //[{LV[l]}]//",'{{'+b['ans']+'}}']+([b['note']] if b['note'] else [])
+                te+=[f"**{l} (сл. {c}).** {q1} //[{LV[l]}]//",'{{'+b['ans']+'}}']+([f"Тірек: {'; '.join(b['starts'])}"] if b['starts'] else [])+([b['note']] if b['note'] else [])
                 asz.append(f"{l} – **{'+1 (бонус)' if l=='C' else '2 балл'}**"); rub.append([f"{l} тапсырмасы"+(' (бонус)' if l=='C' else ''),'+1' if l=='C' else 2]); stu.append('C-ны қалаған оқушы орындайды.' if l=='C' else f'{l} тапсырмасын орындайды.')
                 W.append((f'{l} деңгейі',LVN[l],lambda h,b=b: '<p class="q">'+e(b['q']).replace('\n','<br>')+'</p>'+h.ln(b['ln']),l)); key.append((l,b['ans']))
+            elif t=='S':
+                l=b['lv']; S.append({'t':'sort','title':f"{l}. {b['title']}",'cols':b['cols'],'chips':b['chips'],'notes':(b['note']+' ' if b['note'] else '')+'Әр басқанда бір сөз өз бағанына түседі. Алдымен оқушылар айтады.'})
+                an='; '.join(f"{x} – {', '.join(low(y) for y,j in b['chips'] if j==i)}" for i,x in enumerate(b['cols']))
+                te+=[f"**{l}. {b['title']} (сл. {c}).** Оқушылар әр мысалды тиісті бағанға бөледі. //[{LV[l]}]//",'{{'+an+'}}']; asz.append(f'{l} – **2 балл**'); rub.append([f"{l}: {low(b['title'])}",2]); stu.append('Мысалдарды топтастырады, таңдауын түсіндіреді.')
+                W.append((l+' деңгейі: '+low(b['title']),LVN[l],lambda h,b=b: '<p class="q">Тиісті бағанға жаз: '+e('; '.join(low(x) for x,_ in b['chips']))+'.</p>'+h.tb(b['cols'],[['']*len(b['cols'])],None,24),l)); key.append((l,an))
+            elif t=='R':
+                l=b['lv']; S.append({'t':'order','level':l,'title':b['title'],'items':b['items'],'art':nxt(b['art']),'notes':(b['note']+' ' if b['note'] else '')+'Әр басқанда келесі оқиғаның нөмірі шығады.'})
+                an=' → '.join(x for x,_ in sorted(b['items'],key=lambda z:z[1])); te+=[f"**{l}. {b['title']} (сл. {c}).** Жұппен реттейді. //[{LV[l]}]//",'{{'+an+'}}']; asz.append(f'{l} – **2 балл**'); rub.append([f"{l}: {low(b['title'])}",2]); stu.append('Оқиғаларды жұппен реттейді.')
+                W.append((l+' деңгейі: '+low(b['title']),LVN[l],lambda h,b=b: '<p class="q">Ұяшыққа 1–%d санын жаз.</p>'%len(b['items'])+''.join(f'<p class="ev"><span class="box"><i></i></span>{e(x)}</p>' for x,_ in b['items']),l)); key.append((l,'жоғарыдан төмен: '+', '.join(str(j) for _,j in b['items'])))
+            elif t=='W':
+                S.append({'t':'who','title':b['title'],'clues':b['clues'],'answer':b['ans'],'art':b['art'],'notes':(b['note']+' ' if b['note'] else '')+'Белгілер бір-бірлеп ашылады. Неғұрлым ерте тапса, соғұрлым жақсы.'})
+                te+=[f"**Ойын «{b['title']}» (сл. {c}).** Белгілер бір-бірлеп ашылады:",{'num':b['clues']},'{{'+b['ans']+'}}']; stu.append('Белгісі бойынша кейіпкерді табады.')
+            elif t=='G':
+                l=b['lv']; tt=(l+'. ' if l else '')+b['title']; nm='Жұптық жұмыс' if b['pair'] else 'Топтық жұмыс'
+                S.append({'t':'team','kicker':f"{nm} · {b['mins']} минут",'title':tt,'items':[{'name':x,'list':y} for x,y in b['items']],'out':b['out'],'notes':(b['note']+' ' if b['note'] else '')+'Күтілетін жауап: '+b['ans']})
+                te+=[f"**{nm}: {tt} (сл. {c}), {b['mins']} минут.**"+(f' //[{LV[l]}]//' if l else ''),{'num':[f"**{x}:** "+' '.join(z if z[-1] in '?!.' else z+'.' for z in y) for x,y in b['items']]},b['out'].rstrip('.')+'.','{{'+b['ans']+'}}']+([b['note']] if b['note'] else [])
+                stu.append('Рөлге кіріп, жұбымен сөйлеседі.' if b['pair'] else 'Топта рөл бөліседі, жауабын қорғайды.')
+                if not b['pair']:
+                    asz.append('Топ жұмысы – **2 балл**'); rub.append([f"Топ: {low(b['title'])}".rstrip('?')+('?' if b['title'][-1]=='?' else ''),2])
+                    W.append((b['title'],'Топ жұмысы',lambda h,b=b: h.tb(['Топ',b['col']],[[e(x),''] for x,_ in b['items']],[28,72],14),l)); key.append((l,b['ans']))
             elif t=='Q':
                 S.append({'t':'quote','art':nxt(b['art']),'text':b['text'],'by':b['by'],'notes':' '.join(x for x in(b['title']+'.',b['note'],' '.join(f'{x} {y}' for x,y in b['qa'])) if x)})
                 te+=[f"**{b['title']} (сл. {c}).** //{b['text'].replace(chr(10),' / ')}// ({b['by']})."+(' '+b['note'] if b['note'] else '')]+([{'num':[x+' {{'+y+'}}' for x,y in b['qa']]}] if b['qa'] else []); stu.append('Үзіндіні мәнерлеп оқиды.')
             elif t=='M':
-                S.append({'t':'myth','wrong':b['wrong'],'right':b['right'],'why':b['why']}); te+=[f"**Рас па, қате ме? (сл. {c})** //«{b['wrong']}»// {{{{Қате. {b['right']} {b['why']}}}}}"]; stu.append('Пікірін дәлелдейді.')
+                S.append({'t':'myth','wrong':b['wrong'],'right':b['right'],'why':b['why']}); te+=[f"**Рас па, қате ме? (сл. {c})** //«{b['wrong']}»// {{{{Қате. {b['right'].rstrip('.')}. {b['why']}}}}}"]; stu.append('Пікірін дәлелдейді.')
             elif t=='3':
                 S.append({'t':'trio','title':b['title'],'items':[{'art':x,'name':y,'text':z} for x,y,z in b['items']],'notes':b['note']}); te+=[f"**{b['title']} (сл. {c}).**",{'num':[f'**{y}:** {z}' for _,y,z in b['items']]}]+([b['note']] if b['note'] else [])
         r=[f'Слайд {f}–{len(S)}' if len(S)>f else f'Слайд {f}']+([f"Оқулық, {', '.join(dict.fromkeys(pg))}-бет"] if pg else [])+([f'Жұмыс парағы, {ws0}–{len(W)}-тапсырма' if len(W)>ws0 else f'Жұмыс парағы, {ws0}-тапсырма'] if len(W)>=ws0 else [])
@@ -102,7 +128,7 @@ def D(n,p,sub,art,ask,aims,B1,B2,quiz,home,value,refl=None,q=(),e_=(),a=(),n_=()
     S.append({'t':'home','title':'Үй тапсырмасы','items':[[a_,b_] for a_,b_ in zip('ABC',home)]}); te.append(f'**Үй тапсырмасы (сл. {len(S)}):** '+' '.join(f'**{a_}** – {b_.rstrip(".")}.' for a_,b_ in zip('ABC',home)))
     rf=refl or [('Бағдаршам',[('light-g','Бәрін түсіндім'),('light-y','Сұрағым бар'),('light-r','Көмек керек')]),('Екі жұлдыз, бір тілек',['Не жақсы шықты?','Не ұнады?','Келесіде нені жақсартамын?']),('Шығу парағы',[('num-1','Бүгін не үйрендім?'),('num-2','Қандай сұрағым қалды?'),('num-3','Қайда қолданамын?')])][n%3]
     S.append({'t':'stars','title':rf[0],'items':[x if isinstance(x,str) else list(x) for x in rf[1]]}); te.append(f'**Рефлексия «{rf[0]}» (сл. {len(S)}).**')
-    S.append(dict({'t':'bye','title':'Сау болыңдар!','art':art},**({'quote':{'text':by[0],'by':by[1]}} if by else {})))
+    S.append(dict({'t':'bye','title':'Сау болыңдар!','art':bye or art},**({'quote':{'text':by[0],'by':by[1]}} if by else {})))
     ST.append({'name':'Бекіту, рефлексия' if quiz else 'Рефлексия','time':t[3]+' мин','slides':f'Слайд {c}–{len(S)}','teacher':te,'student':(['Тестке жауап береді.'] if quiz else [])+['Рефлексия айтады.'],'assess':(['Тест – **2 балл**'] if quiz else [])+['Өзін-өзі бағалау'],'res':[f'Слайд {c}–{len(S)}']+(['Жұмыс парағы, тест'] if quiz else [])})
     ks=[(f'{i+1}'+(f' ({l})' if l and l!='Тест' else ' (Тест)' if l else ''),v) for i,(l,v) in enumerate(key)]
     [x.update(fit=1) for x in S if x.get('art') in FIT and x['t']!='ask']; m.SLIDES=S; m.KM={'grade':5,'n':n,'bolim':m.BOLIM,'topic':m.TOPIC,'goals':['**'+re.sub(r'^([\d.]+)\s*',r'\1** – ',g)+(';' if i<len(G)-1 else '.') for i,g in enumerate(G)] or ['Тоқсан мақсаттарын қорытындылау.'],'aims':[x.rstrip('.')+(';' if i<len(aims)-1 else '.') for i,x in enumerate(third(aims))],'value':value,'stages':ST,'key':{'left':[f'**{a_}:** {{{{{v}}}}}' for a_,v in ks]},'rubric':rub}

@@ -42,6 +42,7 @@ export function fromSlide(s: Slide | null): SlideQ[] {
   switch (s.t) {
     case 'poll': return [{ id: rid(), kind: 'choice', text: strip(s.q), options: s.opts.map(strip), correct: strip(s.opts[s.ok]) }];
     case 'job': return [{ id: rid(), kind: 'text', text: strip(s.q), correct: strip(s.answer), tag: s.level }];
+    case 'who': return [{ id: rid(), kind: 'text', text: strip(s.title), correct: strip(s.answer), tag: '?' }];
     case 'ask': return [{ id: rid(), kind: 'text', text: strip(s.q), tag: '?' }];
     default: return [];
   }

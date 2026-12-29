@@ -24,6 +24,46 @@ def fart(pg,a,x,y,w,h,**k):  # жазуы бар сурет: 16:10 толық, �
     if a in dars.FIT and not k.get('meet') and w/h<1.45: h2=w/1.6; y+=(h-h2)/2; h=h2
     return _art(pg,a,x,y,w,h,**k)
 P3.art=fart
+def h2(pg,x,y,w,h,t,size=80,align='l',anchor='t'):  # ең ұзын сөз ортасынан бөлінбейді
+    m=max((len(q) for q in t.replace('**','').split()),default=1); return P3.tx(pg,x,y,w,h,t,min(size,int((w-20)/(m*.7))),bold=True,align=align,anchor=anchor,spacing=.95)
+P3.h2=h2
+def s_aims(pg,s,D):
+    h2(pg,128,96,1664,110,s['title'],84); n=len(s['items']); gw=(1664-36*(n-1))/n
+    for i,t in enumerate(s['items']):
+        x=128+i*(gw+36); pg.click(pg.rect(x,270,gw,680,P3.C['card'],r=36),P3.number(pg,x+44,322,120,str(i+1),P3.C['accent']),pg.text(x+44,490,gw-88,430,t,50 if max(map(len,s['items']))<62 else 44,bold=True))
+COLS=['1F8BFF','8B5CF6','F08C00','17A05D']
+def s_sort(pg,s,D):  # жоғарыда сөздер, төменде бағандар: басқанда сөз өз бағанына түседі
+    h2(pg,128,80,1664,100,s['title'],72); C=s['chips']; per=3 if len(C)>4 else len(C); w=(1664-24*(per-1))/per; rows=-(-len(C)//per)
+    for i,(t,_) in enumerate(C): pg.text(128+i%per*(w+24),200+i//per*106,w,90,t,34,bold=True,fill=P3.C['card'],r=24,align='c',anchor='m')
+    n=len(s['cols']); gw=(1664-36*(n-1))/n; y0=200+rows*106+24; H=1000-y0; k=[0]*n; mx=max(sum(j==c for _,j in C) for c in range(n)); ch=min(140,(H-110)/mx-14)
+    for c,t in enumerate(s['cols']):
+        x=128+c*(gw+36); pg.rect(x,y0,gw,H,'FFFFFF',r=32,line=COLS[c],lw=5); pg.text(x,y0,gw,84,t,42,bold=True,color='FFFFFF',fill=COLS[c],r=32,align='c',anchor='m')
+    for t,c in C:
+        x=128+c*(gw+36); pg.click(pg.text(x+20,y0+100+k[c]*(ch+14),gw-40,ch,t,32,bold=True,fill=P3.C['card'],r=22,align='c',anchor='m')); k[c]+=1
+def s_order(pg,s,D):
+    lv,col=P3.LV[s['level']]; P3.pill(pg,128,76,f"{s['level']}   {lv}",col,size=34); h2(pg,128,160,1000,90,s['title'],60)
+    I=s['items']; h=(990-280-20*(len(I)-1))/len(I); P3.art(pg,s['art'],1192,48,680,984); N={}
+    for i,(t,j) in enumerate(I):
+        y=280+i*(h+20); pg.rect(128,y,1000,h,P3.C['card'],r=28); d=min(100,h-40); P3.number(pg,156,y+(h-d)/2,d,'?','B8C0CC'); N[j]=P3.number(pg,156,y+(h-d)/2,d,str(j),P3.OK); pg.text(290,y,810,h,t,42,bold=True,anchor='m')
+    for j in sorted(N): pg.click(N[j])
+def s_myth(pg,s,D):  # түсіндірме карточкасының шеті ашық
+    pg.rect(0,0,960,1080,'FDF0EF',r=0); pg.rect(960,0,960,1080,'EEF8F2',r=0); P3.pill(pg,128,150,'✕  Қате пікір',P3.NO,size=32); w=pg.text(128,250,760,500,s['wrong'],62,bold=True,color='ink2')
+    for p in w.text_frame.paragraphs:
+        for r in p.runs: r.font._rPr.set('strike','sngStrike')
+    pg.click(P3.pill(pg,1056,150,'✓  Шындығында',P3.OK,size=32),pg.text(1056,250,736,460,s['right'],62,bold=True)); pg.click(pg.rect(1056,730,736,260,'FFFFFF',r=28),pg.text(1092,730,664,260,s['why'],36,color='ink2',anchor='m'))
+def s_who(pg,s,D):
+    h2(pg,128,96,860,110,s['title'],84); n=len(s['clues']); h=(990-250-28*(n-1))/n
+    pg.rect(1040,48,832,984,'1D2B53',r=48); pg.text(1040,48,832,984,'?',330,bold=True,color='FFFFFF',align='c',anchor='m')
+    for i,t in enumerate(s['clues']):
+        y=250+i*(h+28); pg.click(pg.rect(128,y,860,h,P3.C['card'],r=32),P3.number(pg,164,y+(h-92)/2,92,str(i+1),COLS[i%4]),pg.text(292,y,670,h,t,44,bold=True,anchor='m'))
+    pg.click(P3.art(pg,s['art'],1040,48,832,984,r=48),pg.text(1090,850,732,130,s['answer'],60,bold=True,fill='FFFFFF',r=36,align='c',anchor='m'))
+def s_team(pg,s,D):
+    P3.pill(pg,128,70,s['kicker'],'E6F0FF',P3.C['accent'],size=30); h2(pg,128,148,1664,100,s['title'],72); n=len(s['items']); gw=(1664-36*(n-1))/n
+    for i,it in enumerate(s['items']):
+        x=128+i*(gw+36); pg.rect(x,270,gw,560,P3.C['card'],r=36); pg.text(x,270,gw,110,it['name'],46,bold=True,color='FFFFFF',fill=COLS[i%4],r=36,align='c',anchor='m'); y=410; fs=46 if n<3 else 42
+        for t in it['list']:
+            pg.oval(x+48,y+fs*.62,20,COLS[i%4]); pg.text(x+80,y,gw-110,170,t,fs); y+=P3.lines(t,gw-110,fs,.54)*fs*1.22+30
+    pg.text(128,860,1664,130,s['out'],38,bold=True,fill='FFF6DF',r=32,align='c',anchor='m')
 def s_table(pg,s,D):
     P3.h2(pg,128,80,1664,100,s['title'],72)
     n=len(s['rows']); y0=220; hh=80; rh=min(190,(980-y0-hh-14*n)/n); xs=[128]; W=1664
@@ -46,9 +86,12 @@ def s_job(pg,s,D):  # көп жолды тапсырма
     L=s['q'].split('\n'); k=150 if len(L[0])*28<tw*1.75 else 225; pg.text(128,190,tw,k if L[1:] else 560,L[0],54 if len(L)>1 else 56,bold=True)
     if L[1:]: pg.text(128,200+k,tw,570-k,'\n'.join(L[1:]),44 if len(L)>2 else 54,spacing=1.25)
     if has: P3.art(pg,s['art'],1192,48,680,984)
+    if s.get('starts'):
+        z=P3.lines(s['q'],tw,54)*62+226; pg.text(128,z,tw,44,'СӨЙЛЕМДІ БЫЛАЙ БАСТА',26,bold=True,color='accent'); z+=54; hh=min(104,(766-z)/len(s['starts'])-14)
+        for t in s['starts']: pg.text(128,z,tw,hh,'  '+t,38,fill='EEF4FF',r=24,anchor='m'); z+=hh+14
     c=pg.rect(128,790,tw,220,P3.C['card'],r=32); a=pg.text(168,806,tw-80,36,'ЖАУАБЫ',24,bold=True,color=P3.OK)
     b=pg.text(168,848,tw-80,150,s['answer'],34 if len(s['answer'])<140 else 30); pg.click(c,a,b)
-T=dict(P3.T,table=s_table,quote=s_quote,job=s_job)
+T=dict(P3.T,table=s_table,quote=s_quote,job=s_job,aims=s_aims,sort=s_sort,order=s_order,who=s_who,myth=s_myth,team=s_team)
 
 def pptx(m,out):
     prs=Presentation(); prs.slide_width,prs.slide_height=P3.px(1920),P3.px(1080)

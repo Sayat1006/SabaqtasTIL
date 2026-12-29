@@ -58,6 +58,9 @@ export function slideName(s: Slide | undefined): string {
 export function slideAnswer(s: Slide | undefined): string {
   if (!s) return '';
   if (s.t === 'poll') return `${'ABCDEF'[s.ok]}. ${s.opts[s.ok]}`.replace(/\*\*/g, '');
+  if (s.t === 'who') return s.answer;
+  if (s.t === 'order') return [...s.items].sort((a, b) => a[1] - b[1]).map(([t]) => t).join(' → ');
+  if (s.t === 'sort') return s.cols.map((c, j) => `${c}: ${s.chips.filter((x) => x[1] === j).map((x) => x[0]).join(', ')}`).join('; ');
   if (s.t === 'job') return s.answer.replace(/\*\*/g, '');
   if (s.t === 'myth') return s.right.replace(/\*\*/g, '');
   return s.t === 'ask' ? (s.answer || '').replace(/\*\*/g, '') : '';

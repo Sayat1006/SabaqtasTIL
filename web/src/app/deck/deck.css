@@ -176,3 +176,37 @@ svg .dk-step { transform: none; }
 .x-qt cite { display: block; margin-top: 44px; font-style: normal; font-size: 32px; color: var(--d-ink-2); }
 
 .x-idea__art:has(> .x-fit), .x-job__art:has(> .x-fit) { align-self: center; height: auto; aspect-ratio: 16 / 10; }
+
+
+/* ── белсенді жұмыс: сұрыптау, ретке қою, «Бұл кім?», топ пен жұп ── */
+.x-aim { min-height: 620px; } .x-aim p { font-size: 50px; }
+.x-c0 { --c: #1f8bff; } .x-c1 { --c: #8b5cf6; } .x-c2 { --c: #f08c00; } .x-c3 { --c: #17a05d; }
+.x-bank { display: grid; gap: 16px 24px; margin-top: 30px; }
+.x-bank span, .x-chip { display: grid; place-items: center; min-height: 88px; padding: 8px 18px; box-sizing: border-box; background: var(--d-card); border-radius: 24px; font-size: 35px; font-weight: 700; line-height: 1.15; text-align: center; transition: opacity .4s; }
+.x-bank .x-used { opacity: .25; }
+.x-cols { flex: 1; min-height: 0; display: grid; gap: 36px; margin-top: 28px; }
+.x-col { border: 5px solid var(--c); border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.x-col h3, .x-team section h3 { margin: 0; padding: 16px; text-align: center; background: var(--c); color: #fff; font: 800 44px var(--d-display); }
+.x-col .x-chip { margin: 0 18px; }
+.x-starts { display: grid; gap: 14px; margin: 34px 0 24px; }
+.x-starts small { font: 700 26px var(--d-body); text-transform: uppercase; letter-spacing: .06em; color: var(--d-accent); }
+.x-starts span { background: color-mix(in srgb, var(--d-accent) 10%, var(--d-bg)); border-radius: 22px; padding: 18px 28px; font-size: 38px; }
+.x-job__main:has(.x-starts) { padding-block: 72px 64px; } .x-job__main:has(.x-starts) .x-job__q { margin-top: 30px; font-size: 56px; }
+.x-job__main:has(.x-starts) .x-ans--job { padding: 24px 36px; font-size: 35px; }
+.x-order { padding-block: 72px 64px; } .x-order .x-h2 { margin-top: 26px; font-size: 64px; }
+.x-order ol { list-style: none; margin: 30px 0 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: 20px; }
+.x-order li { display: flex; align-items: center; gap: 32px; padding: 0 30px; background: var(--d-card); border-radius: 28px; font-size: 44px; font-weight: 700; line-height: 1.15; }
+.x-order li b, .x-clue b { flex: none; width: 96px; height: 96px; border-radius: 26px; display: grid; place-items: center; background: #b8c0cc; color: #fff; font: 800 52px var(--d-display); transition: background .35s; }
+.x-order li .x-on { background: var(--x-ok); }
+.x-who { position: absolute; inset: 48px 48px 48px 128px; display: grid; grid-template-columns: 1fr 832px; gap: 52px; }
+.x-who__txt { display: flex; flex-direction: column; gap: 28px; padding: 40px 0; } .x-who__txt .x-h2 { margin-bottom: 16px; }
+.x-clue { flex: 1; display: flex; align-items: center; gap: 34px; padding: 0 36px; background: var(--d-card); border-radius: 32px; font-size: 46px; font-weight: 700; line-height: 1.18; } .x-clue b { background: var(--c); }
+.x-who__art { position: relative; border-radius: 48px; overflow: hidden; background: #1d2b53; display: grid; place-items: center; min-height: 0; }
+.x-who__art i { font: 800 460px var(--d-display); color: #fff; } .x-who__art .x-art { position: absolute; inset: 0; animation: dk-fade .5s; }
+.x-who__art p { position: absolute; left: 50px; right: 50px; bottom: 50px; margin: 0; padding: 28px; text-align: center; border-radius: 36px; background: #fff; color: #101418; font: 800 64px var(--d-display); }
+.x-team .x-tag { margin-bottom: 14px; font-size: 32px; }
+.x-team__g { flex: 1; min-height: 0; display: grid; gap: 36px; margin-top: 28px; }
+.x-team section { background: var(--d-card); border-radius: 36px; overflow: hidden; }
+.x-team section ul { list-style: none; margin: 0; padding: 34px 36px; display: grid; gap: 26px; }
+.x-team section li { position: relative; padding-left: 42px; font-size: 44px; line-height: 1.22; } .x-team section li::before { content: ""; position: absolute; left: 0; top: 17px; width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+.x-team__out { margin: 28px 0 0; padding: 30px 40px; border-radius: 32px; text-align: center; font-size: 40px; font-weight: 700; line-height: 1.2; background: color-mix(in srgb, #ffc21f 18%, var(--d-bg)); }

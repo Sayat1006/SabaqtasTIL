@@ -150,12 +150,66 @@ export default function Slide3({ s, step }: { s: Slide; step: number; no?: numbe
               <div className={`x-lv x-lv--${c}`}><b>{s.level}</b><span>{lv}</span></div>
               <h2 className={`x-h2 x-job__q${s.q.split('\n')[0].length > 70 ? ' x-job__q--s' : ''}`}><T t={s.q.split('\n')[0]} /></h2>
               {s.q.includes('\n') && <p className="x-job__more">{s.q.split('\n').slice(1).join('\n')}</p>}
+              {!!s.starts?.length && <div className="x-starts"><small>Сөйлемді былай баста</small>{s.starts.map((t) => <span key={t}>{t}</span>)}</div>}
               <In on={step > 0} className="x-ans x-ans--job"><small>Жауабы</small><T t={s.answer} /></In>
             </div>
             {s.art && <div className="x-job__art"><A id={s.art} fit={s.fit} /></div>}
           </div>
         );
       }
+      case 'sort':
+        return (
+          <div className="x-pad">
+            <h2 className="x-h2 x-h2--t">{s.title}</h2>
+            <div className="x-bank" style={{ gridTemplateColumns: `repeat(${s.chips.length > 4 ? 3 : s.chips.length}, 1fr)` }}>
+              {s.chips.map(([t], i) => <span key={t} className={step > i ? 'x-used' : ''}>{t}</span>)}
+            </div>
+            <div className="x-cols" style={{ gridTemplateColumns: `repeat(${s.cols.length}, 1fr)` }}>
+              {s.cols.map((c, j) => (
+                <section key={c} className={`x-col x-c${j}`}>
+                  <h3>{c}</h3>
+                  {s.chips.map(([t, k], i) => (k === j ? <In key={t} on={step > i} className="x-chip">{t}</In> : null))}
+                </section>
+              ))}
+            </div>
+          </div>
+        );
+      case 'order': {
+        const [lv, c] = LV[s.level];
+        return (
+          <div className="x-job x-job--art">
+            <div className="x-job__main x-order">
+              <div className={`x-lv x-lv--${c}`}><b>{s.level}</b><span>{lv}</span></div>
+              <h2 className="x-h2">{s.title}</h2>
+              <ol>{s.items.map(([t, n]) => <li key={t}><b className={step >= n ? 'x-on' : ''}>{step >= n ? n : '?'}</b><span>{t}</span></li>)}</ol>
+            </div>
+            <div className="x-job__art"><A id={s.art} fit={s.fit} /></div>
+          </div>
+        );
+      }
+      case 'who': {
+        const open = step > s.clues.length;
+        return (
+          <div className="x-who">
+            <div className="x-who__txt">
+              <h2 className="x-h2">{s.title}</h2>
+              {s.clues.map((t, i) => <In key={t} on={step > i} className={`x-clue x-c${i}`}><b>{i + 1}</b><span>{t}</span></In>)}
+            </div>
+            <div className="x-who__art">{open ? <><A id={s.art} /><p>{s.answer}</p></> : <i>?</i>}</div>
+          </div>
+        );
+      }
+      case 'team':
+        return (
+          <div className="x-pad x-team">
+            <div className="x-tag">{s.kicker}</div>
+            <h2 className="x-h2 x-h2--t">{s.title}</h2>
+            <div className="x-team__g" style={{ gridTemplateColumns: `repeat(${s.items.length}, 1fr)` }}>
+              {s.items.map((x, i) => <section key={x.name} className={`x-c${i}`}><h3>{x.name}</h3><ul>{x.list.map((t) => <li key={t}>{t}</li>)}</ul></section>)}
+            </div>
+            <p className="x-team__out">{s.out}</p>
+          </div>
+        );
       case 'home':
         return (
           <div className="x-pad">
