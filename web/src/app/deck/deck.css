@@ -172,7 +172,7 @@ svg .dk-step { transform: none; }
 .x-tb__a { color: var(--x-ok); font-weight: 700; }
 
 /* мәтіннен үзінді: дереккөзі міндетті */
-.x-qt blockquote { margin: 0; font-size: 62px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; text-wrap: pretty; }
+.x-qt blockquote { margin: 0; white-space: pre-line; font-size: 54px; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; text-wrap: pretty; }
 .x-qt cite { display: block; margin-top: 44px; font-style: normal; font-size: 32px; color: var(--d-ink-2); }
 
 .x-idea__art:has(> .x-fit), .x-job__art:has(> .x-fit) { align-self: center; height: auto; aspect-ratio: 16 / 10; }
